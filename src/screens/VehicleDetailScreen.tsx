@@ -306,7 +306,8 @@ export function VehicleDetailScreen({
         <View style={styles.body}>
           <Text style={styles.title}>{`${vehicle.year} ${vehicle.make} ${vehicle.model}${vehicle.trim ? " " + vehicle.trim : ""}`}</Text>
           <Text style={styles.subtitle}>
-            {vehicle.exterior_color} · {vehicle.interior_color} · {vehicle.location_city}, {vehicle.location_country}
+            {[vehicle.exterior_color, vehicle.interior_color, [vehicle.location_city, vehicle.location_country].filter(Boolean).join(", ")]
+              .filter(Boolean).join(" · ")}
           </Text>
 
           <View style={{ marginTop: 12 }}>
@@ -599,7 +600,7 @@ function InspectionReportModal({
               <Ionicons name="shield-checkmark-outline" size={16} color={theme.colors.brand} />
               <Text style={styles.reportMetaLabel}>{t("vehicle.inspector")}</Text>
               <Text style={styles.reportMetaValue} numberOfLines={1}>
-                {vehicle.inspector_id ? `XportACar · ${vehicle.inspector_id.slice(0, 8)}` : t("vehicle.fieldTeam")}
+                {t("vehicle.fieldTeam")}
               </Text>
             </View>
           </View>
