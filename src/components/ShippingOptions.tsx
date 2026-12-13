@@ -6,6 +6,7 @@ import { theme } from "../lib/theme";
 import { useCurrency } from "../lib/currency";
 import { useTranslation } from "../lib/i18n";
 import { CustomsDisclaimer } from "./CustomsDisclaimer";
+import { countryLabel } from "./AddressAutocomplete";
 import {
   getShippingRates, portRoutes, getShippingPriceEur, describeShipping,
   describeMethod, getMethodPriceEur, tuvPriceEur, PORT_FLAT_EUR, DOOR_PER_KM_EUR, TUV_EUR,
@@ -16,8 +17,8 @@ export { getShippingPriceEur, describeShipping, describeMethod, getMethodPriceEu
 export type { ShippingChoice, ShippingRate };
 
 const PORT_COUNTRY: Record<string, string> = {
-  Hamburg: "Germany", Rotterdam: "Netherlands", Bremerhaven: "Germany",
-  Antwerp: "Belgium", Genoa: "Italy", Barcelona: "Spain",
+  Hamburg: "DE", Rotterdam: "NL", Bremerhaven: "DE",
+  Antwerp: "BE", Genoa: "IT", Barcelona: "ES",
 };
 
 export function ShippingOptions({
@@ -53,7 +54,8 @@ export function ShippingOptions({
         </View>
         {roro.map((p, idx) => {
           const active = value.method.kind === "port" && value.method.port === p.destination_port;
-          const country = PORT_COUNTRY[p.destination_port ?? ""] ?? "";
+          const code = PORT_COUNTRY[p.destination_port ?? ""];
+          const country = code ? countryLabel(code, t) : "";
           return (
             <Pressable
               key={p.route_key}

@@ -40,8 +40,16 @@ export const SHIP_COUNTRIES: { code: string; name: string }[] = [
   { code: "LU", name: "Luxembourg" }, { code: "GB", name: "United Kingdom" },
 ];
 
+/** English name (the distance estimate keys on it). For display use countryLabel(). */
 export function countryName(code: string): string {
   return SHIP_COUNTRIES.find((c) => c.code === code.toUpperCase())?.name ?? code;
+}
+
+/** Country name in the UI language. */
+export function countryLabel(code: string, t: (key: string) => string): string {
+  const key = `country.${code.toUpperCase()}`;
+  const s = t(key);
+  return s === key ? countryName(code) : s;
 }
 
 type Suggestion = {
@@ -149,7 +157,7 @@ export function AddressAutocomplete({
         <Text style={styles.label}>{t("addr.country")} *</Text>
         <Pressable onPress={() => setPickerOpen(true)} style={({ pressed }) => [styles.input, styles.pickerBtn, pressed && { opacity: 0.9 }]}>
           <Text style={[styles.pickerText, !hasCountry && { color: theme.colors.textLight }]}>
-            {hasCountry ? countryName(value.country) : t("addr.selectCountryFirst")}
+            {hasCountry ? countryLabel(value.country, t) : t("addr.selectCountryFirst")}
           </Text>
           <Ionicons name="chevron-down" size={16} color={theme.colors.textMuted} />
         </Pressable>
@@ -243,14 +251,14 @@ export function AddressAutocomplete({
             </View>
             <FlatList
               keyboardShouldPersistTaps="handled"
-              data={SHIP_COUNTRIES}
+              data={[...SHIP_COUNTRIES].sort((a, b) => countryLabel(a.code, t).localeCompare(countryLabel(b.code, t)))}
               keyExtractor={(c) => c.code}
               renderItem={({ item }) => (
                 <Pressable
                   onPress={() => { setField({ country: item.code }); setPickerOpen(false); }}
                   style={({ pressed }) => [styles.countryRow, pressed && { backgroundColor: theme.colors.brandLight }]}
                 >
-                  <Text style={styles.countryName}>{item.name}</Text>
+                  <Text style={styles.countryName}>{countryLabel(item.code, t)}</Text>
                   {value.country === item.code && <Ionicons name="checkmark" size={18} color={theme.colors.brand} />}
                 </Pressable>
               )}
