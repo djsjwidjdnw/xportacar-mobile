@@ -133,7 +133,7 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
   // Build the unique-makes list from the loaded dataset — drives the
   // Make filter dropdown without an extra query.
   const availableMakes = useMemo(
-    () => Array.from(new Set(items.map((v) => v.make))).sort(),
+    () => Array.from(new Set(items.map((v) => v.make))).sort((a, b) => a.localeCompare(b)),
     [items],
   );
 

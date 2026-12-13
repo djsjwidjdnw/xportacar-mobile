@@ -309,7 +309,7 @@ function YearRangePicker({
             onChangeText={(v) => setLocalMin(v.replace(/[^0-9]/g, "").slice(0, 4))}
             keyboardType="number-pad"
             style={styles.input}
-            placeholder="2018"
+            placeholder={String(new Date().getFullYear() - 6)}
             placeholderTextColor={theme.colors.textLight}
           />
         </View>
@@ -320,7 +320,7 @@ function YearRangePicker({
             onChangeText={(v) => setLocalMax(v.replace(/[^0-9]/g, "").slice(0, 4))}
             keyboardType="number-pad"
             style={styles.input}
-            placeholder="2024"
+            placeholder={String(new Date().getFullYear())}
             placeholderTextColor={theme.colors.textLight}
           />
         </View>
