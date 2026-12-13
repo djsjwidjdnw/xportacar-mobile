@@ -165,6 +165,8 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
     setPwOpen(true);
   };
 
+  const pwNewRef = useRef<TextInput>(null);
+  const pwConfirmRef = useRef<TextInput>(null);
   const changePassword = async () => {
     if (pwSaving) return;
     if (!user?.email) return;
@@ -703,6 +705,10 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
               onChangeText={setPwCurrent}
               secureTextEntry
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => pwNewRef.current?.focus()}
               autoComplete="current-password"
               editable={!pwSaving}
               style={styles.delInput}
@@ -711,10 +717,15 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
             <Text style={styles.delInputLabel}>{t("pw.new")}</Text>
             <View style={styles.pwRow}>
               <TextInput
+                ref={pwNewRef}
                 value={pwNew}
                 onChangeText={setPwNew}
                 secureTextEntry={!pwShowNew}
                 autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => pwConfirmRef.current?.focus()}
                 autoComplete="new-password"
                 editable={!pwSaving}
                 style={[styles.delInput, styles.pwInput]}
@@ -727,10 +738,14 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
             <Text style={styles.delInputLabel}>{t("pw.confirm")}</Text>
             <View style={styles.pwRow}>
               <TextInput
+                ref={pwConfirmRef}
                 value={pwConfirm}
                 onChangeText={setPwConfirm}
                 secureTextEntry={!pwShowConfirm}
                 autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="go"
+                onSubmitEditing={() => { if (!pwSaving) void changePassword(); }}
                 autoComplete="new-password"
                 editable={!pwSaving}
                 style={[styles.delInput, styles.pwInput]}
