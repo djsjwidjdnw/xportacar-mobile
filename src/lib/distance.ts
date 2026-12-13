@@ -10,19 +10,21 @@ export const DOOR_PER_KM_EUR = 3.5;
 export const OTHER_DEFAULT_KM = 800;
 
 const DISTANCE_KM: Record<string, { _default: number; cities: Record<string, number> }> = {
+  // Local spellings map to the same distance (migration 038 has the same keys).
   germany: {
     _default: 400,
     cities: {
-      berlin: 290, munich: 770, hamburg: 0, frankfurt: 490, cologne: 430,
-      stuttgart: 670, "düsseldorf": 410, dusseldorf: 410, hannover: 150,
+      berlin: 290, munich: 770, "münchen": 770, munchen: 770, muenchen: 770, hamburg: 0,
+      frankfurt: 490, "frankfurt am main": 490, cologne: 430, "köln": 430, koln: 430, koeln: 430,
+      stuttgart: 670, "düsseldorf": 410, dusseldorf: 410, duesseldorf: 410, hannover: 150,
       hanover: 150, leipzig: 380, dresden: 470,
     },
   },
   netherlands: { _default: 460, cities: { amsterdam: 460, rotterdam: 460, "the hague": 480, "den haag": 480 } },
-  belgium: { _default: 580, cities: { brussels: 600, antwerp: 560, antwerpen: 560 } },
+  belgium: { _default: 580, cities: { brussels: 600, bruxelles: 600, brussel: 600, antwerp: 560, antwerpen: 560 } },
   austria: { _default: 880, cities: { vienna: 900, wien: 900, salzburg: 850, innsbruck: 870 } },
   france: { _default: 850, cities: { paris: 800, lyon: 1100, strasbourg: 700 } },
-  switzerland: { _default: 950, cities: { zurich: 850, "zürich": 850, geneva: 1050, "genève": 1050 } },
+  switzerland: { _default: 950, cities: { zurich: 850, "zürich": 850, geneva: 1050, "genève": 1050, geneve: 1050, genf: 1050 } },
   "czech republic": { _default: 600, cities: { prague: 600, praha: 600 } },
   czechia: { _default: 600, cities: { prague: 600, praha: 600 } },
   poland: { _default: 780, cities: { warsaw: 720, warszawa: 720, krakow: 850, "kraków": 850 } },
