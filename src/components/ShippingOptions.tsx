@@ -9,8 +9,7 @@ import { CustomsDisclaimer } from "./CustomsDisclaimer";
 import {
   getShippingRates, portRoutes, getShippingPriceEur, describeShipping,
   describeMethod, getMethodPriceEur, tuvPriceEur, PORT_FLAT_EUR, DOOR_PER_KM_EUR, TUV_EUR,
-  FALLBACK_RATES, type ShippingChoice, type ShippingRate,
-} from "../lib/shipping";
+  FALLBACK_RATES, type ShippingChoice, type ShippingRate, portLabel } from "../lib/shipping";
 
 // Re-export so other screens keep importing from here.
 export { getShippingPriceEur, describeShipping, describeMethod, getMethodPriceEur, tuvPriceEur };
@@ -63,7 +62,7 @@ export function ShippingOptions({
             >
               <View style={[styles.radio, active && styles.radioActive]}>{active && <View style={styles.radioInner} />}</View>
               <View style={styles.subText}>
-                <Text style={styles.subTitle} numberOfLines={1}>{p.destination_port}{country ? `, ${country}` : ""}</Text>
+                <Text style={styles.subTitle} numberOfLines={1}>{portLabel(p.destination_port ?? "", t)}{country ? `, ${country}` : ""}</Text>
                 <Text style={styles.subMeta}>{t("shipping.transitDays", { min: p.transit_days_min ?? "", max: p.transit_days_max ?? "" })}</Text>
               </View>
               <Text style={styles.subPrice} numberOfLines={1}>{format(PORT_FLAT_EUR)}</Text>

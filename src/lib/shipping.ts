@@ -96,9 +96,16 @@ export function getShippingPriceEur(choice: ShippingChoice): number {
 // so callers in components thread their useTranslation t through.
 type TFn = (key: string, values?: Record<string, string | number>) => string;
 
+/** A port's name in the UI language ("Antwerp" → "Antwerpen"); the stored English name for any other port. */
+export function portLabel(port: string, t: TFn): string {
+  const key = `shipping.port_${port.trim().toLowerCase().replace(/[^a-z]+/g, "_")}`;
+  const s = t(key);
+  return s === key ? port : s;
+}
+
 export function describeMethod(method: ShippingMethod, t: TFn): string {
   switch (method.kind) {
-    case "port": return t("shipping.nearestPortNamed", { port: method.port });
+    case "port": return t("shipping.nearestPortNamed", { port: portLabel(method.port, t) });
     case "door": return t("shipping.doorToDoor");
   }
 }
