@@ -168,6 +168,15 @@ function ProfileStack() {
 function MainTabs() {
   const { t } = useTranslation();
   const bidding = useBiddingEnabled();
+  // Labels shrink to fit their slot instead of truncating ("Marketpla…" at a
+  // 130% system font, B-42).
+  const label = (text: string) => function TabLabel({ color }: { color: string }) {
+    return (
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color, fontWeight: "700", fontSize: 11, marginTop: 2 }}>
+        {text}
+      </Text>
+    );
+  };
   // Lift the tab bar above the Android system nav / iOS home indicator.
   // Without this the Watchlist + Profile tabs sit behind the OS buttons.
   const insets = useSafeAreaInsets();
@@ -190,24 +199,24 @@ function MainTabs() {
       <Tabs.Screen
         name="Marketplace"
         component={MarketplaceStack}
-        options={{ tabBarLabel: t("nav.marketplace"), tabBarIcon: makeTabIcon("cart-outline") }}
+        options={{ tabBarLabel: label(t("nav.marketplace")), tabBarIcon: makeTabIcon("cart-outline") }}
       />
       <Tabs.Screen
         name="MyBids"
         component={MyBidsStack}
         options={bidding
-          ? { tabBarLabel: t("nav.myBids"), tabBarIcon: makeTabIcon("hammer-outline") }
-          : { tabBarLabel: t("nav.purchases"), tabBarIcon: makeTabIcon("receipt-outline") }}
+          ? { tabBarLabel: label(t("nav.myBids")), tabBarIcon: makeTabIcon("hammer-outline") }
+          : { tabBarLabel: label(t("nav.purchases")), tabBarIcon: makeTabIcon("receipt-outline") }}
       />
       <Tabs.Screen
         name="Watchlist"
         component={WatchlistStack}
-        options={{ tabBarLabel: t("nav.watchlist"), tabBarIcon: makeTabIcon("heart-outline") }}
+        options={{ tabBarLabel: label(t("nav.watchlist")), tabBarIcon: makeTabIcon("heart-outline") }}
       />
       <Tabs.Screen
         name="Profile"
         component={ProfileStack}
-        options={{ tabBarLabel: t("nav.profile"), tabBarIcon: makeTabIcon("person-outline") }}
+        options={{ tabBarLabel: label(t("nav.profile")), tabBarIcon: makeTabIcon("person-outline") }}
       />
     </Tabs.Navigator>
   );
