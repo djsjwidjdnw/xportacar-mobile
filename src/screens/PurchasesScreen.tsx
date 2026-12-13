@@ -82,6 +82,8 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
           <Pressable
             onPress={() => navigation.navigate("AuctionWon", { id: item.id })}
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.95 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${v ? `${v.year} ${v.make} ${v.model}` : ""} · ${t("purchases.viewOrder")}`}
           >
             <Image
               source={photo ? { uri: thumb(photo, 300) } : require("../../assets/icon.png")}
@@ -89,18 +91,17 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
               contentFit="cover"
             />
             <View style={{ flex: 1 }}>
-              <Text style={styles.title} numberOfLines={1}>{v ? `${v.year} ${v.make} ${v.model}` : "—"}</Text>
+              <Text style={styles.title} numberOfLines={2}>{v ? `${v.year} ${v.make} ${v.model}` : "—"}</Text>
               <Text style={styles.sub}>{t("purchases.boughtFor", { price: format(item.current_bid_eur ?? item.buy_now_price_eur ?? 0) })}</Text>
               <View style={[styles.pill, { backgroundColor: paid ? theme.colors.successBg : theme.colors.warningBg }]}>
-                <Text style={[styles.pillText, { color: paid ? theme.colors.success : theme.colors.warning }]}>
+                <Text style={[styles.pillText, { color: paid ? theme.colors.success : theme.colors.warning }]} numberOfLines={1}>
                   {paid ? t("purchases.paid") : t("purchases.awaitingPayment")}
                 </Text>
               </View>
             </View>
-            <View style={styles.cta}>
-              <Text style={styles.ctaText}>{t("purchases.viewOrder")}</Text>
-              <Ionicons name="chevron-forward" size={16} color={theme.colors.brand} />
-            </View>
+            {/* The whole card opens the order; a label here squeezed the title and
+                broke the status badge mid-word in German ("ZAHLUN / G AUSST / EHEND"). */}
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.brand} />
           </Pressable>
         );
       }}
@@ -120,6 +121,4 @@ const styles = StyleSheet.create({
   sub: { fontSize: 12, color: theme.colors.textLight, marginTop: 2, fontWeight: "600" },
   pill: { alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 8, paddingVertical: 2, borderRadius: theme.radius.full },
   pillText: { fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.3 },
-  cta: { flexDirection: "row", alignItems: "center", gap: 2 },
-  ctaText: { fontSize: 11, fontWeight: "800", color: theme.colors.brand, textTransform: "uppercase", letterSpacing: 0.3 },
 });
