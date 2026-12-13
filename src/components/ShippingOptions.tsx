@@ -7,8 +7,8 @@ import { useCurrency } from "../lib/currency";
 import { useTranslation } from "../lib/i18n";
 import { CustomsDisclaimer } from "./CustomsDisclaimer";
 import {
-  getShippingRates, portRoutes, serviceRate, getShippingPriceEur, describeShipping,
-  describeMethod, getMethodPriceEur, tuvPriceEur, PORT_FLAT_EUR,
+  getShippingRates, portRoutes, getShippingPriceEur, describeShipping,
+  describeMethod, getMethodPriceEur, tuvPriceEur, PORT_FLAT_EUR, DOOR_PER_KM_EUR, TUV_EUR,
   FALLBACK_RATES, type ShippingChoice, type ShippingRate,
 } from "../lib/shipping";
 
@@ -40,24 +40,13 @@ export function ShippingOptions({
     return () => { on = false; };
   }, [ratesProp]);
 
-  const roro = useMemo(() => portRoutes(rates, "roro"), [rates]);
-  const doorPrice = serviceRate(rates, "door_to_door_eu")?.base_price_eur ?? 800;
-  const tuvPrice = serviceRate(rates, "service_tuv")?.base_price_eur ?? 3570;
+  const roro = useMemo(() => portRoutes(rates), [rates]);
 
   const setMethod = (method: ShippingChoice["method"]) => onChange({ ...value, method });
 
   return (
     <View style={{ gap: 12 }}>
       <Text style={styles.sectionEyebrow}>{t("shipping.deliveryMethod")}</Text>
-      <Row
-        active={value.method.kind === "warehouse"}
-        onPress={() => setMethod({ kind: "warehouse" })}
-        icon="cube-outline"
-        title={t("shipping.warehousePickup")}
-        subtitle={t("shipping.warehouseSubtitle")}
-        priceLabel={t("shipping.free")}
-      />
-
       <View style={styles.groupCard}>
         <View style={styles.groupHeader}>
           <Ionicons name="boat-outline" size={14} color={theme.colors.brand} />
@@ -90,7 +79,7 @@ export function ShippingOptions({
         title={t("shipping.doorToDoor")}
         subtitle={t("shipping.doorToDoorSubtitle")}
         priceLabel={t("shipping.from")}
-        priceValue={format(doorPrice)}
+        priceValue={t("shipping.doorPriceValue", { base: format(PORT_FLAT_EUR), perKm: `€${DOOR_PER_KM_EUR.toFixed(2)}` })}
       />
 
       <Text style={styles.sectionEyebrow}>{t("shipping.addOnService")}</Text>
@@ -113,7 +102,7 @@ export function ShippingOptions({
         </View>
         <View style={styles.priceBlock}>
           <Text style={styles.priceCaption} numberOfLines={1}>{t("shipping.add")}</Text>
-          <Text style={styles.priceValue} numberOfLines={1}>{format(tuvPrice)}</Text>
+          <Text style={styles.priceValue} numberOfLines={1}>{format(TUV_EUR)}</Text>
         </View>
       </Pressable>
 

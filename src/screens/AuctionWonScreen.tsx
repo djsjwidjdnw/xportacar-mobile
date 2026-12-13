@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View,
 } from "react-native";
@@ -45,8 +45,8 @@ function addWorkingDays(from: Date, n: number): Date {
   return d;
 }
 
-function formatDeadline(date: Date): string {
-  return date.toLocaleDateString("en-GB", {
+function formatDeadline(date: Date, locale: string): string {
+  return date.toLocaleDateString(locale, {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
 }
@@ -78,12 +78,33 @@ const WEB_URL =
   (Constants.expoConfig?.extra as { webUrl?: string } | undefined)?.webUrl ??
   "https://www.xportacar.com";
 
+// The stored order: once the buyer confirms, the screen starts from these
+// values (method, address, TÜV, amounts) instead of the defaults, so it shows
+// what the invoice, PDF and email say — also after the app is reopened.
 interface InvoiceRow {
   id: string;
   created_at: string;
   payment_confirmed_at: string | null;
   status: string;
+  amount_eur: number | string | null;
+  platform_fee_eur: number | string | null;
+  total_eur: number | string | null;
+  shipping_method: string | null;
+  extras: { name: string; price_eur: number }[] | null;
+  shipping_line1: string | null;
+  shipping_line2: string | null;
+  shipping_city: string | null;
+  shipping_postal_code: string | null;
+  shipping_country: string | null;
+  shipping_latitude: number | string | null;
+  shipping_longitude: number | string | null;
 }
+
+const INVOICE_COLUMNS =
+  "id, created_at, payment_confirmed_at, status, amount_eur, platform_fee_eur, total_eur, shipping_method, extras, " +
+  "shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country, shipping_latitude, shipping_longitude";
+
+const isTuvExtra = (name: string) => /t[üu]v|german registration/i.test(name);
 
 // Order-lifecycle timeline (sold → picked_up → in_transit → delivered).
 const TIMELINE_STEPS = ["sold", "picked_up", "in_transit", "delivered"] as const;
@@ -107,10 +128,10 @@ interface StatusEventRow {
   created_at: string;
 }
 
-function formatEventDate(iso: string): string {
+function formatEventDate(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 }
 
 interface ProofFile { uri: string; name: string; mimeType: string; size: number }
@@ -139,7 +160,7 @@ export function AuctionWonScreen({
   const { id } = route.params;
   const { user } = useAuth();
   const { format } = useCurrency();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [auction, setAuction] = useState<AuctionFull | null>(null);
   const [invoice, setInvoice] = useState<InvoiceRow | null>(null);
   const [statusEvents, setStatusEvents] = useState<StatusEventRow[]>([]);
@@ -156,6 +177,7 @@ export function AuctionWonScreen({
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderSaved, setOrderSaved] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const restoredRef = useRef(false);
 
   // Payment proof flow.
   const [proofOpen, setProofOpen] = useState(false);
@@ -167,11 +189,32 @@ export function AuctionWonScreen({
     if (!user) return;
     const { data: inv } = await supabase
       .from("invoices")
-      .select("id, created_at, payment_confirmed_at, status")
+      .select(INVOICE_COLUMNS)
       .eq("auction_id", id)
       .eq("buyer_id", user.id)
       .maybeSingle();
-    setInvoice((inv as InvoiceRow) ?? null);
+    const row = (inv as InvoiceRow | null) ?? null;
+    setInvoice(row);
+    // First load: start from the stored order, if the buyer already confirmed one.
+    if (row && !restoredRef.current) {
+      restoredRef.current = true;
+      if (row.shipping_method === "door_to_door" || row.shipping_method === "standard") {
+        setShippingMethod(row.shipping_method);
+        setTuv((row.extras ?? []).some((e) => isTuvExtra(String(e?.name ?? ""))));
+        if (row.shipping_method === "door_to_door") {
+          setAddress({
+            line1: row.shipping_line1 ?? "",
+            line2: row.shipping_line2 ?? "",
+            city: row.shipping_city ?? "",
+            postalCode: row.shipping_postal_code ?? "",
+            country: row.shipping_country ?? "",
+            lat: row.shipping_latitude != null ? Number(row.shipping_latitude) : null,
+            lon: row.shipping_longitude != null ? Number(row.shipping_longitude) : null,
+          });
+        }
+        setOrderSaved(true);
+      }
+    }
   };
 
   useEffect(() => {
@@ -332,8 +375,11 @@ export function AuctionWonScreen({
     return <View style={styles.center}><Text>{t("auction.notFound")}</Text></View>;
   }
 
-  const hammerEur = auction.current_bid_eur ?? auction.starting_price_eur ?? 0;
-  const feeEur = hammerEur * PLATFORM_FEE_PCT;
+  // The invoice's own amounts once it exists (what the server billed).
+  const hammerEur = invoice?.amount_eur != null ? Number(invoice.amount_eur) : (auction.current_bid_eur ?? auction.starting_price_eur ?? 0);
+  const feeEur = invoice?.platform_fee_eur != null ? Number(invoice.platform_fee_eur) : Math.round(hammerEur * PLATFORM_FEE_PCT * 100) / 100;
+  // Paid or cancelled: the order can no longer be changed (the server refuses too).
+  const locked = !!invoice && invoice.status !== "pending";
   // Door-to-door is priced from the delivery address: €4500 flat + €3.50/km from
   // Hamburg. Use the geocoded lat/lon (Haversine) when the buyer picked an
   // autofill suggestion, else fall back to the country/city lookup table.
@@ -345,7 +391,7 @@ export function AuctionWonScreen({
     : null;
   const methodEur = isDoor ? shippingCostEur("door_to_door", distanceKm ?? 0) : PORT_FLAT_EUR;
   const tuvEur = tuv ? TUV_EUR : 0;
-  const totalEur = hammerEur + feeEur + methodEur + tuvEur;
+  const totalEur = Math.round((hammerEur + feeEur + methodEur + tuvEur) * 100) / 100;
 
   const v = auction.vehicle;
   const isWinner = !!user && auction.winner_id === user.id;
@@ -387,6 +433,7 @@ export function AuctionWonScreen({
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? t("auction.tryAgain"));
       setOrderSaved(true);
+      await loadInvoice();
       Alert.alert(t("won.orderSavedTitle"), t("won.orderSavedBody"));
     } catch (e) {
       Alert.alert(t("won.orderFailedTitle"), (e as Error)?.message ?? t("auction.tryAgain"));
@@ -493,7 +540,7 @@ export function AuctionWonScreen({
                     >
                       {t(TIMELINE_LABEL_KEY[step])}
                     </Text>
-                    {dateIso && <Text style={styles.tlDate}>{formatEventDate(dateIso)}</Text>}
+                    {dateIso && <Text style={styles.tlDate}>{formatEventDate(dateIso, locale)}</Text>}
                     {event?.note ? <Text style={styles.tlNote}>{event.note}</Text> : null}
                   </View>
                 </View>
@@ -504,7 +551,7 @@ export function AuctionWonScreen({
       )}
 
       {/* Shipping & delivery — choose Standard port or Door-to-door (address) */}
-      {isWinner && (
+      {isWinner && !locked && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="cube-outline" size={16} color={theme.colors.brand} />
@@ -605,7 +652,7 @@ export function AuctionWonScreen({
 
         {/* Confirm the shipping + extras selection → persists to the invoice and
             sends the invoice email (the unified completion point for Buy Now). */}
-        {isWinner && invoice && (
+        {isWinner && invoice && !locked && (
           <Pressable
             onPress={confirmOrder}
             disabled={savingOrder}
@@ -640,8 +687,20 @@ export function AuctionWonScreen({
         )}
       </View>
 
-      {/* Two-step payment timeline */}
-      {!confirmed ? (
+      {/* Two-step payment timeline (or "payment received" once paid) */}
+      {invoice?.status === "paid" ? (
+        <View style={styles.section}>
+          <View style={[styles.deadlineCard, { backgroundColor: "#ecfdf3", borderColor: "#a6f4c5" }]}>
+            <View style={styles.deadlineIcon}>
+              <Ionicons name="checkmark-circle-outline" size={20} color={theme.colors.success} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.deadlineEyebrow, { color: theme.colors.success }]}>{t("won.paidTitle")}</Text>
+              <Text style={[styles.payBody, { marginTop: 6 }]}>{t("won.paidBody")}</Text>
+            </View>
+          </View>
+        </View>
+      ) : !confirmed ? (
         <View style={styles.section}>
           <View style={[styles.deadlineCard, confirmExpired && { backgroundColor: theme.colors.errorBg, borderColor: "#fda29b" }]}>
             <View style={styles.deadlineIcon}>
@@ -656,7 +715,7 @@ export function AuctionWonScreen({
               ) : (
                 <>
                   <Text style={styles.deadlineEyebrow}>{t("won.confirmWithinHours", { hours: CONFIRM_WINDOW_HOURS })}</Text>
-                  <Text style={styles.deadlineDate}>{formatDeadline(confirmDeadline)}</Text>
+                  <Text style={styles.deadlineDate}>{formatDeadline(confirmDeadline, locale)}</Text>
                   <Text style={styles.deadlineRemaining}>{formatCountdownToDeadline(confirmDeadline, now, t)}</Text>
                   <Text style={[styles.payBody, { marginTop: 6 }]}>
                     {t("won.confirmIntentBody", { days: PAYMENT_WORKING_DAYS })}
@@ -685,7 +744,7 @@ export function AuctionWonScreen({
               <Text style={[styles.deadlineEyebrow, { color: theme.colors.success }]}>
                 {t("won.paymentConfirmedEyebrow", { days: PAYMENT_WORKING_DAYS })}
               </Text>
-              <Text style={styles.deadlineDate}>{formatDeadline(payDeadline)}</Text>
+              <Text style={styles.deadlineDate}>{formatDeadline(payDeadline, locale)}</Text>
               <Text style={[styles.deadlineRemaining, { color: theme.colors.success }]}>{formatCountdownToDeadline(payDeadline, now, t)}</Text>
               <Text style={[styles.payBody, { marginTop: 6 }]}>{t("won.latePaymentNote")}</Text>
             </View>

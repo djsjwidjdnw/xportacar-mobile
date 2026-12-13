@@ -199,7 +199,9 @@ export function VehicleDetailScreen({
         ? (auction?.current_bid_eur ?? auction?.starting_price_eur ?? 0)
         : (vehicle?.listed_price_eur ?? 0);
 
-  const shippingEur = getShippingPriceEur(shipping, shipRates);
+  // Server pricing: door-to-door is €4,500 + €3.50/km, so its estimate is a minimum.
+  const shippingEur = getShippingPriceEur(shipping);
+  const isDoorEstimate = shipping.method.kind === "door";
   const totalEur = priceEur + shippingEur;
 
   // UAE vs EU market prices: the stored lookup only (never triggered from here).
@@ -354,7 +356,7 @@ export function VehicleDetailScreen({
                   })}
                 </Text>
               </View>
-              <Text style={styles.totalAmount}>{format(totalEur)}</Text>
+              <Text style={styles.totalAmount}>{isDoorEstimate ? t("shipping.fromAmount", { amount: format(totalEur) }) : format(totalEur)}</Text>
             </View>
           </Section>
 
