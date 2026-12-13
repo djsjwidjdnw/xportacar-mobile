@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Alert, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, Modal,
+  Alert, AppState, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, Modal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
@@ -233,15 +234,18 @@ export function AuctionWonScreen({
     }
   };
 
-  useEffect(() => {
-    (async () => {
+  const lastLoad = useRef(0);
+  const loadAll = useCallback(async () => {
+    lastLoad.current = Date.now();
+    {
       const { data, error } = await supabase
         .from("auctions")
         .select(`*, vehicle:vehicles!vehicle_id(${VEHICLE_PUBLIC_COLUMNS})`)
         .eq("id", id)
         .single();
       const full = (data as AuctionFull) ?? null;
-      setAuction(full);
+      // A refresh that fails (offline) keeps what is on screen.
+      if (full) setAuction(full);
       if ((!full && isMissingRow(error)) || (full && !full.vehicle)) { setMissing(true); return; }
       // Order-lifecycle events for this vehicle (sold → … → delivered).
       const vehicleId = full?.vehicle?.id;
@@ -256,9 +260,24 @@ export function AuctionWonScreen({
       }
       await loadInvoice();
       setLoading(false);
-    })();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
+
+  useEffect(() => { void loadAll(); }, [loadAll]);
+
+  // Payment checks and the delivery steps are set by the admin: show them when
+  // the buyer comes back to this screen or to the app (at most every 20 s).
+  const REFRESH_MS = 20_000;
+  useFocusEffect(useCallback(() => {
+    if (Date.now() - lastLoad.current > REFRESH_MS) void loadAll();
+  }, [loadAll]));
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active" && Date.now() - lastLoad.current > REFRESH_MS) void loadAll();
+    });
+    return () => sub.remove();
+  }, [loadAll]);
 
   // Tick the countdown every minute (no need for second-level precision here).
   useEffect(() => {
