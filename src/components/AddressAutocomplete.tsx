@@ -54,11 +54,12 @@ function toSuggestion(r: any): Suggestion {
   const a = r.address ?? {};
   const line1 = [a.house_number, a.road ?? a.pedestrian].filter(Boolean).join(" ");
   const city = a.city ?? a.town ?? a.village ?? a.municipality ?? a.city_district ?? "";
-  const line2 = a.suburb ?? a.neighbourhood ?? "";
+  // line2 is the buyer's apartment/unit; the district (suburb) is not that,
+  // so it is never prefilled.
   return {
     label: r.display_name,
     line1,
-    line2: line2 && line2 !== city ? line2 : "",
+    line2: "",
     city,
     postalCode: a.postcode ?? "",
     country: (a.country_code ?? "").toUpperCase(),
@@ -80,12 +81,16 @@ export function AddressAutocomplete({
   const [pickerOpen, setPickerOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipNext = useRef(false);
+  // Search only once the buyer types in the street field — a restored (saved)
+  // address must not fire a lookup and open the suggestion list on load.
+  const typed = useRef(false);
   const hasCountry = !!value.country;
 
   // Debounced lookup off the street field (500ms ≈ 1 req/s). Requires a country
   // first and filters Nominatim to THAT country (countrycodes=<code>).
   useEffect(() => {
     if (skipNext.current) { skipNext.current = false; return; }
+    if (!typed.current) return;
     const q = value.line1.trim();
     if (timer.current) clearTimeout(timer.current);
     setNoResults(false);
@@ -99,7 +104,8 @@ export function AddressAutocomplete({
           q,
         });
         const res = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
-          headers: { "User-Agent": "XportACar/1.0 (contact@xportacar.com)", "Accept-Language": "en" },
+          // No Accept-Language: local names ("München"), as a delivery address should carry.
+          headers: { "User-Agent": "XportACar/1.0 (contact@xportacar.com)" },
         });
         const raw = await res.json();
         const list = Array.isArray(raw) ? raw.map(toSuggestion) : [];
@@ -155,7 +161,7 @@ export function AddressAutocomplete({
         <View style={styles.inputWrap}>
           <TextInput
             value={value.line1}
-            onChangeText={(v) => setField({ line1: v })}
+            onChangeText={(v) => { typed.current = true; setField({ line1: v }); }}
             editable={hasCountry}
             placeholder={hasCountry ? t("addr.streetHint") : t("addr.streetDisabledHint")}
             placeholderTextColor={theme.colors.textLight}
