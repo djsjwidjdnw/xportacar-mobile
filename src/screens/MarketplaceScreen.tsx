@@ -242,6 +242,9 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
                 placeholderTextColor={theme.colors.textLight}
                 style={styles.search}
                 autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                autoComplete="off"
                 returnKeyType="search"
               />
             </View>
