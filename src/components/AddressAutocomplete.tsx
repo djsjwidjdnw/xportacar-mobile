@@ -52,15 +52,28 @@ export function countryLabel(code: string, t: (key: string) => string): string {
   return s === key ? countryName(code) : s;
 }
 
+// Street line in the local convention: house number first only in GB, IE, FR
+// and LU ("10 Downing Street"), street then number elsewhere ("Leopoldstraße 1").
+// When the result has no house number but the buyer typed one, keep it.
+const NUMBER_FIRST = new Set(["GB", "IE", "FR", "LU"]);
+function streetLine(a: { house_number?: string; road?: string; pedestrian?: string; country_code?: string }, typed: string): string {
+  const road = a.road ?? a.pedestrian ?? "";
+  const typedNumber = a.house_number ? "" : (typed.match(/(?:^|\s)(\d{1,4}[a-zA-Z]?(?:[-/]\d{1,4}[a-zA-Z]?)?)(?=\s|,|$)/)?.[1] ?? "");
+  const no = a.house_number ?? typedNumber;
+  if (!road) return no;
+  if (!no) return road;
+  return NUMBER_FIRST.has((a.country_code ?? "").toUpperCase()) ? `${no} ${road}` : `${road} ${no}`;
+}
+
 type Suggestion = {
   label: string; line1: string; line2: string; city: string;
   postalCode: string; country: string; lat: number; lon: number;
 };
 
 // deno-lint-ignore no-explicit-any
-function toSuggestion(r: any): Suggestion {
+function toSuggestion(r: any, typed: string): Suggestion {
   const a = r.address ?? {};
-  const line1 = [a.house_number, a.road ?? a.pedestrian].filter(Boolean).join(" ");
+  const line1 = streetLine(a, typed);
   const city = a.city ?? a.town ?? a.village ?? a.municipality ?? a.city_district ?? "";
   // line2 is the buyer's apartment/unit; the district (suburb) is not that,
   // so it is never prefilled.
@@ -116,7 +129,7 @@ export function AddressAutocomplete({
           headers: { "User-Agent": "XportACar/1.0 (contact@xportacar.com)" },
         });
         const raw = await res.json();
-        const list = Array.isArray(raw) ? raw.map(toSuggestion) : [];
+        const list = Array.isArray(raw) ? raw.map((r) => toSuggestion(r, q)) : [];
         setSuggestions(list);
         setNoResults(list.length === 0);
       } catch {
