@@ -37,25 +37,36 @@ const KEYBOARD_GROWTH_MARGIN = 56;
  * Android: the bottom padding `view` needs so nothing in it sits under the
  * open keyboard (0 while it is closed, and always 0 on iOS).
  */
-export function useKeyboardInset(view: RefObject<View | null>): number {
+export function useKeyboardInset(view: RefObject<View | null>, margin: number = KEYBOARD_GROWTH_MARGIN): number {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     if (IOS) return;
     const show = Keyboard.addListener("keyboardDidShow", (e) => {
       const keyboardTop = e.endCoordinates.screenY;
       const node = view.current;
-      if (!node) { setInset(e.endCoordinates.height + KEYBOARD_GROWTH_MARGIN); return; }
+      if (!node) { setInset(e.endCoordinates.height + margin); return; }
       // measureInWindow is relative to the area below the status bar, the
       // keyboard top is in screen coordinates: add the status bar back.
       node.measureInWindow((_x, y, _w, h) => {
         const bottom = y + h + (StatusBar.currentHeight ?? 0);
-        setInset(Math.max(0, bottom - keyboardTop) + KEYBOARD_GROWTH_MARGIN);
+        setInset(Math.max(0, bottom - keyboardTop) + margin);
       });
     });
     const hide = Keyboard.addListener("keyboardDidHide", () => setInset(0));
     return () => { show.remove(); hide.remove(); };
-  }, [view]);
+  }, [view, margin]);
   return inset;
+}
+
+/** Whether the on-screen keyboard is open (keyboard events; both platforms). */
+export function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setOpen(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return open;
 }
 
 export function KeyboardAwareScroll({
@@ -97,16 +108,19 @@ export function KeyboardAwareScroll({
  * Drop-in for <KeyboardAvoidingView behavior="padding">: unchanged on iOS; on
  * Android the measured keyboard inset (above) as bottom padding, added only
  * while the keyboard is open so the style's own padding is kept otherwise.
+ * `margin`: extra room above the keyboard (default 56 dp, for a field switch
+ * to a taller keyboard such as a password's); forms without password fields
+ * can pass less.
  * `sheet`: the backdrop of a Modal. A Modal is its own dialog window, which
  * Android resizes for the keyboard itself (checked on Android 16: the whole
  * sheet sits above the keyboard), so there is nothing to add — any padding
  * would count the keyboard twice and squeeze the sheet off the screen.
  */
 export function KeyboardAvoider({
-  children, style, offset = 0, sheet = false,
-}: { children: ReactNode; style?: StyleProp<ViewStyle>; offset?: number; sheet?: boolean }) {
+  children, style, offset = 0, sheet = false, margin = KEYBOARD_GROWTH_MARGIN,
+}: { children: ReactNode; style?: StyleProp<ViewStyle>; offset?: number; sheet?: boolean; margin?: number }) {
   const box = useRef<View>(null);
-  const inset = useKeyboardInset(box);
+  const inset = useKeyboardInset(box, margin);
   if (!IOS) {
     const pad = sheet ? 0 : inset;
     return <View ref={box} style={pad > 0 ? [style, { paddingBottom: pad }] : style}>{children}</View>;
