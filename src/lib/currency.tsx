@@ -14,12 +14,15 @@ const SYMBOL: Record<Currency, string> = {
   GBP: "£",
 };
 
-// Reference rates relative to 1 EUR.  These are intentionally hard-coded
-// for now — real FX comes later.
+// Reference rates relative to 1 EUR. AED is the platform's fixed rate (1 EUR =
+// 3.92 AED): the DB trigger sync_vehicle_eur_from_aed() derives the EUR listing
+// price from the seller's AED price with it, so an AED 200,000 car shows as
+// AED 200,000 again (3.97 showed 202,551). Same value as the web app.
+// USD/GBP are display approximations.
 const RATE_FROM_EUR: Record<Currency, number> = {
   EUR: 1,
   USD: 1.08,
-  AED: 3.97,
+  AED: 3.92,
   GBP: 0.86,
 };
 
