@@ -161,7 +161,11 @@ export function VehicleDetailScreen({
   }, [id]);
 
   const photos = useMemo(() => {
-    const sorted = (vehicle?.vehicle_photos ?? []).slice().sort((a, b) => a.sort_order - b.sort_order);
+    // Seller documents never join the gallery (RLS hides them from buyers;
+    // an admin signed in here could read them, and they live in a private bucket).
+    const sorted = (vehicle?.vehicle_photos ?? [])
+      .filter((p) => p.category !== "documents")
+      .sort((a, b) => a.sort_order - b.sort_order);
     // Lead the carousel with the front-right 3/4 exterior shot so the hero
     // matches the marketplace thumbnail framing; keep the rest in order.
     const lead = pickThumbnailPhoto(sorted);
