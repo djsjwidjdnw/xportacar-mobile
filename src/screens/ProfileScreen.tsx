@@ -321,7 +321,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
         <View style={styles.tagRow}>
           <View style={[styles.tag, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
             <Ionicons name="person-outline" size={12} color={theme.colors.white} />
-            <Text style={[styles.tagText, { color: theme.colors.white, textTransform: "capitalize" }]}>{profile?.role ?? "buyer"}</Text>
+            <Text style={[styles.tagText, { color: theme.colors.white }]}>{(() => { const r = profile?.role ?? "buyer"; const k = `profile.role_${r}`; const s = t(k); return s === k ? r.charAt(0).toUpperCase() + r.slice(1) : s; })()}</Text>
           </View>
           <View style={[styles.tag, { backgroundColor: kycTag.bg }]}>
             <Ionicons name={kycTag.icon} size={12} color={kycTag.fg} />
