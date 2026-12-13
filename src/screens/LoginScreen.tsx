@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Alert, Image, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../components/Button";
-import { KeyboardAwareScroll } from "../components/KeyboardAwareScroll";
+import { KeyboardAwareScroll, KeyboardAvoider } from "../components/KeyboardAwareScroll";
+import { LanguagePills } from "../components/LanguagePills";
 import { supabase } from "../lib/supabase";
 import { theme } from "../lib/theme";
 import { registerForPush } from "../lib/push";
 import { useTranslation } from "../lib/i18n";
+import { authErrorMessage } from "../lib/authErrors";
 
 export function LoginScreen({ navigation }: { navigation: { navigate: (s: string) => void } }) {
   const { t } = useTranslation();
@@ -18,6 +20,7 @@ export function LoginScreen({ navigation }: { navigation: { navigate: (s: string
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
+  const pwRef = useRef<TextInput>(null);
 
   // Forgot-password modal
   const [resetOpen, setResetOpen] = useState(false);
@@ -35,7 +38,7 @@ export function LoginScreen({ navigation }: { navigation: { navigate: (s: string
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (error) {
-      Alert.alert(t("auth.signInFailed"), error.message);
+      Alert.alert(t("auth.signInFailed"), authErrorMessage(error, t));
       return;
     }
     try { void registerForPush().catch(() => {}); } catch { /* silent */ }
@@ -68,6 +71,7 @@ export function LoginScreen({ navigation }: { navigation: { navigate: (s: string
 
   return (
     <KeyboardAwareScroll contentContainerStyle={styles.container} style={{ backgroundColor: theme.colors.white }}>
+      <View style={styles.langRow}><LanguagePills /></View>
       {/* Logo + tagline */}
         <View style={styles.header}>
           <Image source={require("../../assets/logo.jpg")} style={styles.logo} resizeMode="contain" />
@@ -87,16 +91,24 @@ export function LoginScreen({ navigation }: { navigation: { navigate: (s: string
             placeholder="you@company.com"
             placeholderTextColor={theme.colors.textLight}
             style={styles.input}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => pwRef.current?.focus()}
           />
         </Field>
 
         <Field label={t("auth.password")}>
           <View style={styles.pwRow}>
             <TextInput
+              ref={pwRef}
               value={password}
               onChangeText={setPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
               secureTextEntry={!showPw}
               autoComplete="password"
+              returnKeyType="go"
+              onSubmitEditing={signIn}
               placeholderTextColor={theme.colors.textLight}
               style={[styles.input, styles.pwInput]}
             />
@@ -135,9 +147,9 @@ export function LoginScreen({ navigation }: { navigation: { navigate: (s: string
         animationType="fade"
         onRequestClose={() => { if (!resetSending) setResetOpen(false); }}
       >
-        <KeyboardAvoidingView
+        <KeyboardAvoider
+          sheet
           style={styles.modalBackdrop}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
@@ -174,6 +186,8 @@ export function LoginScreen({ navigation }: { navigation: { navigate: (s: string
                   placeholderTextColor={theme.colors.textLight}
                   editable={!resetSending}
                   style={styles.modalInput}
+                  returnKeyType="send"
+                  onSubmitEditing={sendReset}
                 />
                 <Pressable
                   onPress={sendReset}
@@ -193,7 +207,7 @@ export function LoginScreen({ navigation }: { navigation: { navigate: (s: string
               </>
             )}
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </Modal>
     </KeyboardAwareScroll>
   );
@@ -235,6 +249,7 @@ function GradientButton({ label, onPress, loading }: { label: string; onPress: (
 }
 
 const styles = StyleSheet.create({
+  langRow: { alignItems: "center", marginBottom: 12 },
   container: { padding: 24, paddingTop: 56, paddingBottom: 48 },
   header:    { alignItems: "center", marginBottom: 32 },
   logo:      { width: 180, height: 72 },

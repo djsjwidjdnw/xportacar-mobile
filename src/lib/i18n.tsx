@@ -15,6 +15,24 @@ export type Locale = "en" | "de" | "ar" | "fr";
 export const SUPPORTED: Locale[] = ["en", "de", "ar", "fr"];
 const STORE_KEY = "xpc_locale";
 
+// First launch (no profile language, nothing stored): the device language when
+// the app speaks it, else English. Hermes' Intl reports the system locale; the
+// I18nManager constant is the fallback. No native module needed.
+function deviceLocale(): Locale | null {
+  const pick = (tag: string | undefined | null): Locale | null => {
+    const lang = String(tag ?? "").toLowerCase().split(/[-_]/)[0];
+    return (SUPPORTED as string[]).includes(lang) ? (lang as Locale) : null;
+  };
+  try {
+    const l = pick(Intl.DateTimeFormat().resolvedOptions().locale);
+    if (l) return l;
+  } catch { /* no Intl */ }
+  try {
+    const c = (I18nManager as unknown as { getConstants?: () => { localeIdentifier?: string } }).getConstants?.();
+    return pick(c?.localeIdentifier);
+  } catch { return null; }
+}
+
 type Dict = Record<string, string>;
 
 const en: Dict = {
@@ -408,6 +426,14 @@ const en: Dict = {
   "register.min8Hint": "At least 8 characters.",
   "auth.tagline": "Export Cars. Connect Worlds.",
   "auth.signInFailed": "Sign in failed",
+  "authErr.invalidCredentials": "The email or password is incorrect.",
+  "authErr.emailNotConfirmed": "Please confirm your email address first: open the link we sent you.",
+  "authErr.rateLimited": "Too many attempts. Please wait a minute and try again.",
+  "authErr.weakPassword": "Choose a stronger password (at least 8 characters).",
+  "authErr.samePassword": "The new password must be different from the current one.",
+  "authErr.emailTaken": "An account with this email already exists. Please sign in.",
+  "authErr.network": "No connection. Check your internet and try again.",
+  "authErr.generic": "Something went wrong. Please try again.",
   "filter.anyPrice": "Any price",
   "filter.priceUnder50": "Under €50k",
   "filter.price150plus": "€150k+",
@@ -933,6 +959,14 @@ const de: Dict = {
   "register.min8Hint": "Mindestens 8 Zeichen.",
   "auth.tagline": "Autos exportieren. Welten verbinden.",
   "auth.signInFailed": "Anmeldung fehlgeschlagen",
+  "authErr.invalidCredentials": "E-Mail-Adresse oder Passwort ist falsch.",
+  "authErr.emailNotConfirmed": "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse: Öffnen Sie den Link, den wir Ihnen gesendet haben.",
+  "authErr.rateLimited": "Zu viele Versuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
+  "authErr.weakPassword": "Wählen Sie ein sichereres Passwort (mindestens 8 Zeichen).",
+  "authErr.samePassword": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
+  "authErr.emailTaken": "Es gibt bereits ein Konto mit dieser E-Mail-Adresse. Bitte melden Sie sich an.",
+  "authErr.network": "Keine Verbindung. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+  "authErr.generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
   "filter.anyPrice": "Beliebiger Preis",
   "filter.priceUnder50": "Unter 50 Tsd. €",
   "filter.price150plus": "€150 Tsd.+",
@@ -1458,6 +1492,14 @@ const fr: Dict = {
   "register.min8Hint": "Au moins 8 caractères.",
   "auth.tagline": "Exporter des voitures. Connecter les mondes.",
   "auth.signInFailed": "Échec de la connexion",
+  "authErr.invalidCredentials": "E-mail ou mot de passe incorrect.",
+  "authErr.emailNotConfirmed": "Veuillez d'abord confirmer votre adresse e-mail : ouvrez le lien que nous vous avons envoyé.",
+  "authErr.rateLimited": "Trop de tentatives. Veuillez patienter une minute et réessayer.",
+  "authErr.weakPassword": "Choisissez un mot de passe plus sûr (8 caractères minimum).",
+  "authErr.samePassword": "Le nouveau mot de passe doit être différent de l'actuel.",
+  "authErr.emailTaken": "Un compte existe déjà avec cette adresse e-mail. Veuillez vous connecter.",
+  "authErr.network": "Pas de connexion. Vérifiez votre connexion Internet et réessayez.",
+  "authErr.generic": "Une erreur s'est produite. Veuillez réessayer.",
   "filter.anyPrice": "Tout prix",
   "filter.priceUnder50": "Moins de 50 k€",
   "filter.price150plus": "150 k€+",
@@ -1983,6 +2025,14 @@ const ar: Dict = {
   "register.min8Hint": "8 أحرف على الأقل.",
   "auth.tagline": "تصدير السيارات. ربط العوالم.",
   "auth.signInFailed": "فشل تسجيل الدخول",
+  "authErr.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "authErr.emailNotConfirmed": "يرجى تأكيد بريدك الإلكتروني أولاً: افتح الرابط الذي أرسلناه إليك.",
+  "authErr.rateLimited": "محاولات كثيرة جدًا. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.",
+  "authErr.weakPassword": "اختر كلمة مرور أقوى (8 أحرف على الأقل).",
+  "authErr.samePassword": "يجب أن تختلف كلمة المرور الجديدة عن الحالية.",
+  "authErr.emailTaken": "يوجد حساب بهذا البريد الإلكتروني بالفعل. يرجى تسجيل الدخول.",
+  "authErr.network": "لا يوجد اتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+  "authErr.generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
   "filter.anyPrice": "أي سعر",
   "filter.priceUnder50": "أقل من €50 ألف",
   "filter.price150plus": "€150 ألف+",
@@ -2192,6 +2242,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         const stored = await SecureStore.getItemAsync(STORE_KEY).catch(() => null);
         if (stored && SUPPORTED.includes(stored as Locale)) next = stored as Locale;
       }
+      if (!next) next = deviceLocale();
       if (next) {
         setLocaleState(next);
         applyRtl(next === "ar");
