@@ -34,6 +34,10 @@ export interface VehicleRow {
   inspector_id?: string | null;
   inspection_date?: string | null;
   inspection_notes?: string | null;
+  engine?: string | null;
+  drivetrain?: string | null;
+  market_spec?: string | null;
+  first_registration?: string | null;
 }
 
 // Columns selected for BUYER-facing vehicle reads. Deliberately excludes
@@ -44,7 +48,8 @@ export const VEHICLE_PUBLIC_COLUMNS =
   "id, vin, make, model, trim, year, mileage_km, fuel_type, transmission, " +
   "exterior_color, interior_color, body_type, location_city, location_country, " +
   "status, sold_at, listed_price_eur, reserve_price_eur, buy_now_price_eur, " +
-  "description, features, inspector_id, inspection_date, inspection_notes";
+  "description, features, inspector_id, inspection_date, inspection_notes, " +
+  "engine, drivetrain, market_spec, first_registration";
 
 export interface AuctionRow {
   id: string;
