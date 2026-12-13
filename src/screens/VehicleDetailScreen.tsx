@@ -22,6 +22,7 @@ import {
 } from "../lib/theme";
 import { useCurrency } from "../lib/currency";
 import { useTranslation } from "../lib/i18n";
+import { damagePanelLabel, enumLabel, isAutoDamageDescription } from "../lib/labels";
 import { useAuth } from "../lib/auth";
 import { useBiddingEnabled } from "../lib/settings";
 import { daysLeftLabel, listingPrice, listingState } from "../lib/listing";
@@ -323,9 +324,9 @@ export function VehicleDetailScreen({
             <View style={styles.specGrid}>
               <Spec icon="barcode-outline"        label={t("vehicle.specVin")}          value={vehicle.vin} />
               <Spec icon="speedometer-outline"    label={t("vehicle.specMileage")}      value={formatKm(vehicle.mileage_km)} />
-              <Spec icon="flash-outline"          label={t("vehicle.specFuel")}         value={vehicle.fuel_type} capitalize />
-              <Spec icon="cog-outline"            label={t("vehicle.specTransmission")} value={vehicle.transmission} capitalize />
-              <Spec icon="car-sport-outline"      label={t("vehicle.specBody")}         value={vehicle.body_type ?? "—"} />
+              <Spec icon="flash-outline"          label={t("vehicle.specFuel")}         value={enumLabel(t, "fuel", vehicle.fuel_type)} capitalize />
+              <Spec icon="cog-outline"            label={t("vehicle.specTransmission")} value={enumLabel(t, "transmission", vehicle.transmission)} capitalize />
+              <Spec icon="car-sport-outline"      label={t("vehicle.specBody")}         value={enumLabel(t, "body", vehicle.body_type)} />
               <Spec icon="color-palette-outline"  label={t("vehicle.specExterior")}     value={vehicle.exterior_color ?? "—"} />
               <Spec icon="color-fill-outline"     label={t("vehicle.specInterior")}     value={vehicle.interior_color ?? "—"} />
               <Spec icon="pricetag-outline"       label={t("vehicle.specListedPrice")}  value={format(vehicle.listed_price_eur)} />
@@ -392,11 +393,11 @@ export function VehicleDetailScreen({
                           <Image source={{ uri: d.photo_url }} style={styles.damageThumb} contentFit="cover" />
                         ) : null}
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.damageLoc}>{d.location}</Text>
-                          <Text style={styles.damageDesc}>{d.description}</Text>
+                          <Text style={styles.damageLoc}>{damagePanelLabel(t, d.location)}</Text>
+                          {!isAutoDamageDescription(d) && <Text style={styles.damageDesc}>{d.description}</Text>}
                         </View>
                         <View style={[styles.severityPill, { backgroundColor: sev.bg, borderColor: sev.border, borderWidth: 1 }]}>
-                          <Text style={[styles.severityText, { color: sev.fg }]}>{d.severity}</Text>
+                          <Text style={[styles.severityText, { color: sev.fg }]}>{enumLabel(t, "severity", d.severity)}</Text>
                         </View>
                       </View>
                     );
@@ -697,12 +698,12 @@ function InspectionReportModal({
                       )}
                       <View style={styles.reportDamageBody}>
                         <View style={styles.reportDamageTop}>
-                          <Text style={styles.damageLoc}>{d.location}</Text>
+                          <Text style={styles.damageLoc}>{damagePanelLabel(t, d.location)}</Text>
                           <View style={[styles.severityPill, { backgroundColor: sev.bg, borderColor: sev.border, borderWidth: 1 }]}>
-                            <Text style={[styles.severityText, { color: sev.fg }]}>{d.severity}</Text>
+                            <Text style={[styles.severityText, { color: sev.fg }]}>{enumLabel(t, "severity", d.severity)}</Text>
                           </View>
                         </View>
-                        <Text style={styles.damageDesc}>{d.description}</Text>
+                        {!isAutoDamageDescription(d) && <Text style={styles.damageDesc}>{d.description}</Text>}
                       </View>
                     </View>
                   );

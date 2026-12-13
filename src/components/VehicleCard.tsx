@@ -7,6 +7,7 @@ import {
   isAuctionLive, isAuctionEnded, isAuctionScheduled, thumb,
 } from "../lib/theme";
 import { useTranslation } from "../lib/i18n";
+import { enumLabel } from "../lib/labels";
 import { useBiddingEnabled } from "../lib/settings";
 import { daysLeftLabel, listingPrice, listingState } from "../lib/listing";
 import type { AuctionRow, VehicleRow } from "../lib/types";
@@ -185,8 +186,8 @@ export function VehicleCard({
 
         <View style={styles.specRow}>
           <Spec icon="speedometer-outline">{formatKm(vehicle.mileage_km)}</Spec>
-          <Spec icon="flash-outline" capitalize>{vehicle.fuel_type}</Spec>
-          <Spec icon="cog-outline"   capitalize>{vehicle.transmission}</Spec>
+          <Spec icon="flash-outline" capitalize>{enumLabel(t, "fuel", vehicle.fuel_type)}</Spec>
+          <Spec icon="cog-outline"   capitalize>{enumLabel(t, "transmission", vehicle.transmission)}</Spec>
         </View>
 
         <View style={styles.priceRow}>

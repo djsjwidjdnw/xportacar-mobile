@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { theme } from "../lib/theme";
 import { useTranslation } from "../lib/i18n";
+import { enumLabel } from "../lib/labels";
 
 export type PriceBand = "all" | "u50" | "50-100" | "100-150" | "150p";
 export type SortKey  = "ending_soon" | "newest" | "price_asc" | "price_desc" | "mileage_asc";
@@ -81,8 +82,8 @@ export function FilterBar({
   const makesLabel  = filters.make ? filters.make : t("filter.make");
   const yearLabel   = filters.yearMin || filters.yearMax ? `${filters.yearMin ?? t("filter.any")}–${filters.yearMax ?? t("filter.any")}` : t("filter.year");
   const priceLabel  = priceBandLabel(filters.priceBand);
-  const fuelLabel   = filters.fuel ?? t("filter.fuel");
-  const transLabel  = filters.transmission ?? t("filter.transmission");
+  const fuelLabel   = filters.fuel ? enumLabel(t, "fuel", filters.fuel) : t("filter.fuel");
+  const transLabel  = filters.transmission ? enumLabel(t, "transmission", filters.transmission) : t("filter.transmission");
   const sortLabel   = sortKeyLabel(filters.sort);
 
   return (
@@ -139,7 +140,7 @@ export function FilterBar({
 
       <BottomSheet open={openSheet === "fuel"} title={t("filter.fuelType")} onClose={close}>
         <PickerList
-          options={[{ value: null, label: t("filter.anyFuel") }, ...FUEL_OPTIONS.map((f) => ({ value: f, label: f }))]}
+          options={[{ value: null, label: t("filter.anyFuel") }, ...FUEL_OPTIONS.map((f) => ({ value: f, label: enumLabel(t, "fuel", f) }))]}
           value={filters.fuel}
           onSelect={(v) => { update({ fuel: v }); close(); }}
           capitalize
@@ -148,7 +149,7 @@ export function FilterBar({
 
       <BottomSheet open={openSheet === "trans"} title={t("filter.transmission")} onClose={close}>
         <PickerList
-          options={[{ value: null, label: t("filter.any") }, ...TRANSMISSION_OPTIONS.map((tr) => ({ value: tr, label: tr }))]}
+          options={[{ value: null, label: t("filter.any") }, ...TRANSMISSION_OPTIONS.map((tr) => ({ value: tr, label: enumLabel(t, "transmission", tr) }))]}
           value={filters.transmission}
           onSelect={(v) => { update({ transmission: v }); close(); }}
           capitalize
