@@ -240,7 +240,8 @@ const en: Dict = {
 
   "deleteAccount.button":        "Delete account",
   "deleteAccount.title":         "Delete account",
-  "deleteAccount.warning":       "This will permanently delete your account and all associated data.",
+  "deleteAccount.warning":       "This will permanently delete your account and your personal data, except the records the law requires us to keep (see below).",
+  "deleteAccount.retained":      "Invoices are kept in anonymised form. KYC documents and verification records are not deleted with your account: they are kept for 5 years after deletion, stored privately and accessible only to XportACar administrators, and then deleted automatically.",
   "deleteAccount.loseIntro":     "You will lose:",
   "deleteAccount.loseBids":      "Your watchlist",
   "deleteAccount.loseInvoices":  "Access to past invoices",
@@ -766,7 +767,8 @@ const de: Dict = {
 
   "deleteAccount.button":        "Konto löschen",
   "deleteAccount.title":         "Konto löschen",
-  "deleteAccount.warning":       "Dadurch werden dein Konto und alle zugehörigen Daten dauerhaft gelöscht.",
+  "deleteAccount.warning":       "Dadurch werden Ihr Konto und Ihre personenbezogenen Daten dauerhaft gelöscht – ausgenommen die Unterlagen, die wir gesetzlich aufbewahren müssen (siehe unten).",
+  "deleteAccount.retained":      "Rechnungen werden anonymisiert aufbewahrt. KYC-Dokumente und Verifizierungsdaten werden nicht mit Ihrem Konto gelöscht: Sie werden nach der Löschung 5 Jahre lang aufbewahrt, privat gespeichert und sind nur für XportACar-Administratoren zugänglich; danach werden sie automatisch gelöscht.",
   "deleteAccount.loseIntro":     "Du verlierst:",
   "deleteAccount.loseBids":      "Ihre Merkliste",
   "deleteAccount.loseInvoices":  "Zugriff auf frühere Rechnungen",
@@ -1290,7 +1292,8 @@ const fr: Dict = {
 
   "deleteAccount.button":        "Supprimer le compte",
   "deleteAccount.title":         "Supprimer le compte",
-  "deleteAccount.warning":       "Cela supprimera définitivement votre compte et toutes les données associées.",
+  "deleteAccount.warning":       "Cette action supprimera définitivement votre compte et vos données personnelles, à l'exception des documents que la loi nous oblige à conserver (voir ci-dessous).",
+  "deleteAccount.retained":      "Les factures sont conservées sous forme anonymisée. Les documents KYC et les données de vérification ne sont pas supprimés avec votre compte : ils sont conservés 5 ans après la suppression, stockés de manière privée et accessibles uniquement aux administrateurs de XportACar, puis supprimés automatiquement.",
   "deleteAccount.loseIntro":     "Vous perdrez :",
   "deleteAccount.loseBids":      "Votre liste de suivi",
   "deleteAccount.loseInvoices":  "L'accès aux factures passées",
@@ -1814,7 +1817,8 @@ const ar: Dict = {
 
   "deleteAccount.button":        "حذف الحساب",
   "deleteAccount.title":         "حذف الحساب",
-  "deleteAccount.warning":       "سيؤدي هذا إلى حذف حسابك وجميع البيانات المرتبطة به نهائيًا.",
+  "deleteAccount.warning":       "سيؤدي هذا إلى حذف حسابك وبياناتك الشخصية نهائيًا، باستثناء السجلات التي يُلزمنا القانون بالاحتفاظ بها (انظر أدناه).",
+  "deleteAccount.retained":      "تُحفظ الفواتير بصيغة مجهولة الهوية. لا تُحذف مستندات التحقق من الهوية (KYC) وسجلات التحقق مع حسابك: تُحفظ لمدة 5 سنوات بعد الحذف، بشكل خاص ولا يطّلع عليها إلا مسؤولو XportACar، ثم تُحذف تلقائيًا.",
   "deleteAccount.loseIntro":     "ستفقد:",
   "deleteAccount.loseBids":      "قائمة متابعتك",
   "deleteAccount.loseInvoices":  "الوصول إلى الفواتير السابقة",

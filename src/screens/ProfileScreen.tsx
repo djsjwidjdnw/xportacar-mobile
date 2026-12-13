@@ -628,7 +628,8 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
               <Text style={styles.delBulletText}>{t("deleteAccount.loseInvoices")}</Text>
             </View>
 
-            <Text style={styles.delCannotUndo}>{t("deleteAccount.cannotUndo")}</Text>
+            <Text style={styles.delRetained}>{t("deleteAccount.retained")}</Text>
+              <Text style={styles.delCannotUndo}>{t("deleteAccount.cannotUndo")}</Text>
 
             <Text style={styles.delInputLabel}>{t("deleteAccount.typeToConfirm")}</Text>
             <TextInput
@@ -1021,6 +1022,7 @@ const styles = StyleSheet.create({
   delLoseIntro: { fontSize: 13, fontWeight: "800", color: theme.colors.text, marginTop: 2 },
   delBullet: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 4 },
   delBulletText: { flex: 1, fontSize: 13, color: theme.colors.textMuted },
+  delRetained: { fontSize: 12, lineHeight: 17, color: theme.colors.textMuted, marginTop: 10 },
   delCannotUndo: { fontSize: 13, fontWeight: "800", color: theme.colors.error, marginTop: 4 },
   delInputLabel: { fontSize: 11, fontWeight: "800", color: theme.colors.textMuted, textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4 },
   delInput: { height: 46, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border, paddingHorizontal: 14, color: theme.colors.text, fontSize: 14, backgroundColor: theme.colors.white },
