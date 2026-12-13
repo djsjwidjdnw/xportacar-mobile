@@ -142,6 +142,10 @@ const en: Dict = {
   "marketplace.noMatches":     "No matches",
   "marketplace.noneTitle": "No vehicles for sale right now",
   "marketplace.noneBody": "New cars inspected in the UAE are listed regularly. Pull down to refresh.",
+  "marketplace.headerBarPlain": "Premium GCC Vehicles",
+  "marketplace.refreshError": "Couldn't refresh. Showing the last list loaded. Pull down to try again.",
+  "marketplace.loadErrorBody": "Check your connection, then pull down to try again.",
+  "marketplace.loadErrorTitle": "Couldn't load vehicles",
 
   "vehicle.specs":         "Specifications",
   "vehicle.features":      "Features & equipment",
@@ -679,6 +683,10 @@ const de: Dict = {
   "marketplace.noMatches":     "Keine Treffer",
   "marketplace.noneTitle": "Derzeit keine Fahrzeuge im Angebot",
   "marketplace.noneBody": "In den VAE geprüfte Fahrzeuge kommen regelmäßig hinzu. Zum Aktualisieren nach unten ziehen.",
+  "marketplace.headerBarPlain": "Premium-GCC-Fahrzeuge",
+  "marketplace.refreshError": "Aktualisierung fehlgeschlagen. Angezeigt wird die zuletzt geladene Liste. Zum erneuten Versuch nach unten ziehen.",
+  "marketplace.loadErrorBody": "Prüfen Sie Ihre Verbindung und ziehen Sie dann nach unten, um es erneut zu versuchen.",
+  "marketplace.loadErrorTitle": "Fahrzeuge konnten nicht geladen werden",
 
   "vehicle.specs":      "Technische Daten",
   "vehicle.features":   "Ausstattung",
@@ -1214,6 +1222,10 @@ const fr: Dict = {
   "marketplace.noMatches":     "Aucun résultat",
   "marketplace.noneTitle": "Aucun véhicule en vente pour le moment",
   "marketplace.noneBody": "De nouveaux véhicules inspectés aux Émirats sont mis en vente régulièrement. Tirez vers le bas pour actualiser.",
+  "marketplace.headerBarPlain": "Véhicules GCC premium",
+  "marketplace.refreshError": "Actualisation impossible. La dernière liste chargée est affichée. Tirez vers le bas pour réessayer.",
+  "marketplace.loadErrorBody": "Vérifiez votre connexion, puis tirez vers le bas pour réessayer.",
+  "marketplace.loadErrorTitle": "Impossible de charger les véhicules",
 
   "vehicle.specs":      "Caractéristiques",
   "vehicle.features":   "Équipement",
@@ -1749,6 +1761,10 @@ const ar: Dict = {
   "marketplace.noMatches":     "لا نتائج",
   "marketplace.noneTitle": "لا توجد مركبات معروضة للبيع حاليًا",
   "marketplace.noneBody": "تُعرض بانتظام سيارات جديدة تم فحصها في الإمارات. اسحب للأسفل للتحديث.",
+  "marketplace.headerBarPlain": "مركبات خليجية فاخرة",
+  "marketplace.refreshError": "تعذّر التحديث. تُعرض آخر قائمة تم تحميلها. اسحب للأسفل للمحاولة مرة أخرى.",
+  "marketplace.loadErrorBody": "تحقّق من اتصالك، ثم اسحب للأسفل للمحاولة مرة أخرى.",
+  "marketplace.loadErrorTitle": "تعذّر تحميل المركبات",
 
   "vehicle.specs":      "المواصفات",
   "vehicle.features":   "المعدات",

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View,
+  Alert, AppState, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -56,8 +57,11 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
   const [tab, setTab] = useState<Filter>("all");
   const [filters, setFilters] = useState<VehicleFilters>(EMPTY_FILTERS);
   const bidding = useBiddingEnabled();
+  const [loadError, setLoadError] = useState(false);
+  const lastFetch = useRef(0);
 
   const fetchVehicles = useCallback(async () => {
+    lastFetch.current = Date.now();
     // Fixed-price marketplace: only vehicles whose 7-day listing is live right
     // now (!inner drops vehicles without one; end_time is checked against the
     // clock so an expired listing disappears before the server sweep runs).
@@ -73,8 +77,18 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
     if (!bidding) {
       q = q.eq("auctions.status", "active").lte("auctions.start_time", nowIso).gt("auctions.end_time", nowIso);
     }
-    const { data, error } = await q.order("updated_at", { ascending: false });
-    if (error) { setItems([]); return; }
+    let data: unknown[] | null = null;
+    try {
+      const res = await q.order("updated_at", { ascending: false });
+      if (res.error) throw res.error;
+      data = res.data;
+    } catch {
+      // Keep the last list on screen (offline, timeout): showing "no vehicles
+      // for sale" here told buyers the marketplace was empty.
+      setLoadError(true);
+      return;
+    }
+    setLoadError(false);
     type Row = VehicleRow & {
       vehicle_photos?: { url: string; sort_order: number; caption?: string | null; category?: string | null }[];
       auctions?: AuctionRow[] | AuctionRow | null;
@@ -95,6 +109,20 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
   }, [bidding]);
 
   useEffect(() => { fetchVehicles().finally(() => setLoading(false)); }, [fetchVehicles]);
+
+  // Refresh when the marketplace is shown again or the app returns to the
+  // foreground: listings published or sold meanwhile used to appear only after
+  // a manual pull. Throttled, the query loads every listing with its photos.
+  const STALE_MS = 30_000;
+  useFocusEffect(useCallback(() => {
+    if (Date.now() - lastFetch.current > STALE_MS) void fetchVehicles();
+  }, [fetchVehicles]));
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active" && Date.now() - lastFetch.current > STALE_MS) void fetchVehicles();
+    });
+    return () => sub.remove();
+  }, [fetchVehicles]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -183,9 +211,11 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
           within one thumb scroll. */}
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <Text style={styles.topBarText} numberOfLines={1}>
-          {bidding
-            ? t("marketplace.headerBar", { count: items.length, live: liveItems.length })
-            : t("marketplace.headerBarListings", { count: items.length })}
+          {loadError && items.length === 0
+            ? t("marketplace.headerBarPlain")
+            : bidding
+              ? t("marketplace.headerBar", { count: items.length, live: liveItems.length })
+              : t("marketplace.headerBarListings", { count: items.length })}
         </Text>
       </View>
       <FlatList
@@ -195,6 +225,12 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
         ListHeaderComponent={
           <View>
             <ListingUnavailableBanner />
+            {loadError && items.length > 0 && (
+              <View style={styles.errorBanner}>
+                <Ionicons name="cloud-offline-outline" size={16} color={theme.colors.warning} />
+                <Text style={styles.errorBannerText}>{t("marketplace.refreshError")}</Text>
+              </View>
+            )}
             {/* Search */}
             <View style={styles.searchWrap}>
               <Ionicons name="search-outline" size={18} color={theme.colors.textLight} style={{ marginRight: 8 }} />
@@ -285,11 +321,13 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
               body={t("marketplace.noLiveBody")}
             />
           ) : (
-            items.length === 0 ? ( 
-               <EmptyState icon="car-outline" title={t("marketplace.noneTitle")} body={t("marketplace.noneBody")} /> 
-             ) : ( 
-               <EmptyState icon="car-outline" title={t("marketplace.noMatches")} body={t("marketplace.empty")} /> 
-             )
+            loadError && items.length === 0 ? (
+              <EmptyState icon="cloud-offline-outline" title={t("marketplace.loadErrorTitle")} body={t("marketplace.loadErrorBody")} />
+            ) : items.length === 0 ? (
+              <EmptyState icon="car-outline" title={t("marketplace.noneTitle")} body={t("marketplace.noneBody")} />
+            ) : (
+              <EmptyState icon="car-outline" title={t("marketplace.noMatches")} body={t("marketplace.empty")} />
+            )
           )
         }
       />
@@ -361,5 +399,11 @@ const styles = StyleSheet.create({
   segCountText: { fontSize: 11, fontWeight: "800", color: theme.colors.textMuted },
 
   resultsRow: { marginBottom: 12 },
+  errorBanner: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    borderRadius: 10, borderWidth: 1, borderColor: "#FEDF89", backgroundColor: "#FFFAEB",
+    paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10,
+  },
+  errorBannerText: { flex: 1, fontSize: 12, fontWeight: "600", color: "#93370D", lineHeight: 17 },
   resultsLabel: { fontSize: 12, color: theme.colors.textLight, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5 },
 });
