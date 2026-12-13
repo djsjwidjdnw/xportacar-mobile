@@ -272,7 +272,7 @@ export function AuctionScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         {/* Status banner */}
         {userHasBid && (
           <View style={[styles.statusBanner, isWinning ? styles.statusWinning : styles.statusOutbid]}>

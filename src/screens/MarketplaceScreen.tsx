@@ -221,6 +221,7 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
       <FlatList
         data={filtered}
         keyExtractor={(v) => v.id}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 32 }}
         ListHeaderComponent={
           <View>

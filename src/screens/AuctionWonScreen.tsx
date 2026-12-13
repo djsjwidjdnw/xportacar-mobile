@@ -459,7 +459,7 @@ export function AuctionWonScreen({
   const currentStepIndex = TIMELINE_STEPS.indexOf(vehicleStatus as TimelineStatus);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: theme.colors.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: theme.colors.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       {/* Celebration banner */}
       <LinearGradient
         colors={["#039855", "#027A48"]}

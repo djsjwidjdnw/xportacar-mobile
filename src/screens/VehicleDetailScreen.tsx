@@ -262,7 +262,7 @@ export function VehicleDetailScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: stickyVisible ? 140 : 32 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: stickyVisible ? 140 : 32 }} keyboardShouldPersistTaps="handled">
         {/* Carousel */}
         <View>
           <FlatList

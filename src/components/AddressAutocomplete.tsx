@@ -242,6 +242,7 @@ export function AddressAutocomplete({
               </Pressable>
             </View>
             <FlatList
+              keyboardShouldPersistTaps="handled"
               data={SHIP_COUNTRIES}
               keyExtractor={(c) => c.code}
               renderItem={({ item }) => (

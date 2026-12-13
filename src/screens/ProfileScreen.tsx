@@ -446,7 +446,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
           <Text style={styles.emptyCardText}>{t("profile.noBids")}</Text>
         </View>
       ) : (
-        <ScrollView
+        <ScrollView keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.bidsScroll}

@@ -91,6 +91,7 @@ export function FilterBar({
       {/* Pill row */}
       <ScrollView
         horizontal
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.pillRow}
       >
@@ -251,7 +252,7 @@ function PickerList<T extends string | null>({
   capitalize?: boolean;
 }) {
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
       {options.map((o, i) => {
         const active = o.value === value;
         return (
