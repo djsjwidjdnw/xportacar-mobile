@@ -760,11 +760,7 @@ export function AuctionWonScreen({
         </View>
 
         <View style={styles.payCard}>
-          <Text style={styles.payBody}>
-            Pay by wire transfer to <Text style={styles.payStrong}>XportACar</Text> (operated by Global
-            Business Consultancy L.L.C-FZ) within <Text style={styles.payStrong}>{PAYMENT_WORKING_DAYS} working days</Text>{" "}
-            of confirming. Shipping or warehouse pickup begins upon payment confirmation.
-          </Text>
+          <Text style={styles.payBody}>{t("won.payIntro", { days: PAYMENT_WORKING_DAYS })}</Text>
 
           <View style={styles.bankBox}>
             <Ionicons name="business-outline" size={16} color={theme.colors.textMuted} />
