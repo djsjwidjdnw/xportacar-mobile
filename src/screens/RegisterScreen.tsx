@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -55,6 +55,10 @@ async function ensureProfile(
 export function RegisterScreen({ navigation }: { navigation: { goBack: () => void } }) {
   const { t, locale } = useTranslation();
   const [fullName, setFullName] = useState("");
+  const companyRef = useRef<TextInput>(null);
+  const countryRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInput>(null);
+  const pwRef = useRef<TextInput>(null);
   const [company, setCompany] = useState("");
   const [country, setCountry] = useState("");
   const [email, setEmail] = useState("");
@@ -195,19 +199,23 @@ export function RegisterScreen({ navigation }: { navigation: { goBack: () => voi
         <Text style={styles.subtitle}>{t("auth.twoMinutes")}</Text>
 
         <Field label={t("auth.fullName")} required>
-          <TextInput value={fullName} onChangeText={setFullName} placeholder="Klaus Weber" style={styles.input} placeholderTextColor={theme.colors.textLight} />
+          <TextInput value={fullName} onChangeText={setFullName} placeholder="Klaus Weber" style={styles.input} placeholderTextColor={theme.colors.textLight} autoCapitalize="words" autoComplete="name" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => companyRef.current?.focus()} />
         </Field>
 
         <Field label={t("auth.company")} required={isBusiness}>
-          <TextInput value={company} onChangeText={setCompany} placeholder="AutoHaus Weber GmbH" style={styles.input} placeholderTextColor={theme.colors.textLight} />
+          <TextInput ref={companyRef} value={company} onChangeText={setCompany} placeholder="AutoHaus Weber GmbH" style={styles.input} placeholderTextColor={theme.colors.textLight} autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => countryRef.current?.focus()} />
         </Field>
         <Field label={t("auth.country")}>
-          <TextInput value={country} onChangeText={setCountry} placeholder="Germany" style={styles.input} placeholderTextColor={theme.colors.textLight} />
+          <TextInput ref={countryRef} value={country} onChangeText={setCountry} placeholder="Germany" style={styles.input} placeholderTextColor={theme.colors.textLight} autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()} />
         </Field>
         <Field label={t("auth.email")} required>
           <TextInput
+            ref={emailRef}
             value={email}
             onChangeText={setEmail}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => pwRef.current?.focus()}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
@@ -218,7 +226,7 @@ export function RegisterScreen({ navigation }: { navigation: { goBack: () => voi
         </Field>
         <Field label={t("auth.password")} required>
           <View style={styles.pwRow}>
-            <TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPw} style={[styles.input, styles.pwInput]} placeholderTextColor={theme.colors.textLight} />
+            <TextInput ref={pwRef} value={password} onChangeText={setPassword} secureTextEntry={!showPw} autoCapitalize="none" autoCorrect={false} autoComplete="new-password" returnKeyType="done" style={[styles.input, styles.pwInput]} placeholderTextColor={theme.colors.textLight} />
             <Pressable onPress={() => setShowPw((v) => !v)} hitSlop={8} style={styles.eyeBtn}>
               <Ionicons name={showPw ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.textLight} />
             </Pressable>
@@ -349,7 +357,7 @@ function Field({ label, required, children }: { label: string; required?: boolea
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 24, paddingTop: 56, paddingBottom: 56 },
+  container: { padding: 24, paddingTop: 32, paddingBottom: 56 },
   title: { fontSize: 26, fontWeight: "800", color: theme.colors.text },
   subtitle: { marginTop: 6, color: theme.colors.textMuted, marginBottom: 24, fontSize: 14 },
   label: { fontSize: 13, fontWeight: "600", color: theme.colors.text, marginBottom: 6 },

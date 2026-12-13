@@ -90,6 +90,15 @@ function makeTabIcon(name: keyof typeof Ionicons.glyphMap) {
   };
 }
 
+// Header-less screens start below the status bar (edge-to-edge since SDK 54:
+// content otherwise sat under the clock and scrolled beneath it). Marketplace
+// and My Bids draw their own blue header under the status bar and handle the
+// inset themselves, so they don't get this.
+function useBelowStatusBar(backgroundColor: string = theme.colors.bg) {
+  const insets = useSafeAreaInsets();
+  return { contentStyle: { paddingTop: insets.top, backgroundColor } };
+}
+
 // Header titles are localised at render time via useTranslation in each
 // stack so that switching language re-renders the title strings instantly.
 
@@ -118,9 +127,10 @@ function MarketplaceStack() {
 function MyBidsStack() {
   const titles = useStackTitles();
   const bidding = useBiddingEnabled();
+  const below = useBelowStatusBar();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="MyBidsHome"    component={bidding ? MyBidsScreen : PurchasesScreen} />
+      <Stack.Screen name="MyBidsHome"    component={bidding ? MyBidsScreen : PurchasesScreen} options={bidding ? undefined : below} />
       <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} options={{ headerShown: true, title: titles.vehicle }} />
       <Stack.Screen name="Auction"       component={AuctionScreen}       options={{ headerShown: true, title: titles.auction }} />
       <Stack.Screen name="AuctionWon"    component={AuctionWonScreen}    options={{ headerShown: true, title: titles.auctionWon }} />
@@ -130,9 +140,10 @@ function MyBidsStack() {
 
 function WatchlistStack() {
   const titles = useStackTitles();
+  const below = useBelowStatusBar();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="WatchlistHome" component={WatchlistScreen} />
+      <Stack.Screen name="WatchlistHome" component={WatchlistScreen} options={below} />
       <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} options={{ headerShown: true, title: titles.vehicle }} />
       <Stack.Screen name="Auction"       component={AuctionScreen}       options={{ headerShown: true, title: titles.auction }} />
       <Stack.Screen name="AuctionWon"    component={AuctionWonScreen}    options={{ headerShown: true, title: titles.auctionWon }} />
@@ -142,9 +153,10 @@ function WatchlistStack() {
 
 function ProfileStack() {
   const titles = useStackTitles();
+  const below = useBelowStatusBar();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="ProfileHome"   component={ProfileScreen} />
+      <Stack.Screen name="ProfileHome"   component={ProfileScreen} options={below} />
       <Stack.Screen name="MyBidsList"    component={MyBidsScreen}        options={{ headerShown: true, title: titles.myBids }} />
       <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} options={{ headerShown: true, title: titles.vehicle }} />
       <Stack.Screen name="Auction"       component={AuctionScreen}       options={{ headerShown: true, title: titles.auction }} />
@@ -202,10 +214,12 @@ function MainTabs() {
 }
 
 function AuthStack() {
+  const belowWhite = useBelowStatusBar(theme.colors.white);
+  const below = useBelowStatusBar();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Login"    component={LoginScreen} />
-      <Stack.Screen name="Register" component={RegisterScreen} />
+      <Stack.Screen name="Login"    component={LoginScreen} options={belowWhite} />
+      <Stack.Screen name="Register" component={RegisterScreen} options={below} />
     </Stack.Navigator>
   );
 }

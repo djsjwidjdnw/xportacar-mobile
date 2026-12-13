@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 // ScrollView is used twice in this file: the outer page wrapper + a
 // horizontal one for the recent-bids carousel.
@@ -12,6 +12,7 @@ import { Spinner } from "../components/Spinner";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useTranslation, SUPPORTED, type Locale } from "../lib/i18n";
+import { appVersionLabel } from "../lib/appVersion";
 import { useBiddingEnabled } from "../lib/settings";
 import { theme, formatEur, formatMonthYear, isAuctionEnded, isAuctionLive } from "../lib/theme";
 import {
@@ -20,6 +21,7 @@ import {
 } from "../lib/kycUpload";
 import type { ProfileRow } from "../lib/types";
 import { kycReasonText } from "../lib/kycReasons";
+import { KeyboardAvoider } from "../components/KeyboardAwareScroll";
 
 const KYC_ID_TYPES: { value: IdSubtype; key: string }[] = [
   { value: "passport",        key: "register.idPassport" },
@@ -67,6 +69,9 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
   const [kycTradeLicense, setKycTradeLicense] = useState<PickedFile | null>(null);
   const [kycSubmitting, setKycSubmitting] = useState(false);
   const [fullName, setFullName] = useState("");
+  const companyRef = useRef<TextInput>(null);
+  const countryRef = useRef<TextInput>(null);
+  const phoneRef = useRef<TextInput>(null);
   const [company, setCompany]   = useState("");
   const [country, setCountry]   = useState("");
   const [phone, setPhone]       = useState("");
@@ -277,7 +282,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
     : { bg: theme.colors.warningBg, fg: theme.colors.warning, l: t("profile.kycPending"), icon: "time-outline"      as const };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+    <KeyboardAvoider style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1, backgroundColor: theme.colors.bg }}
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -528,10 +533,10 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
       {/* Account details form */}
       <SectionHeader icon="person-outline" label={t("profile.section")} />
       <View style={styles.card}>
-        <Field label={t("auth.fullName")}><TextInput value={fullName} onChangeText={setFullName} style={styles.input} placeholder={t("profile.phName")} placeholderTextColor={theme.colors.textLight} /></Field>
-        <Field label={t("auth.company")}><TextInput value={company} onChangeText={setCompany} style={styles.input} placeholder="Company GmbH" placeholderTextColor={theme.colors.textLight} /></Field>
-        <Field label={t("auth.country")}><TextInput value={country} onChangeText={setCountry} style={styles.input} placeholder="Germany" placeholderTextColor={theme.colors.textLight} /></Field>
-        <Field label={t("profile.phone")}><TextInput value={phone} onChangeText={setPhone} style={styles.input} keyboardType="phone-pad" placeholder="+49 …" placeholderTextColor={theme.colors.textLight} /></Field>
+        <Field label={t("auth.fullName")}><TextInput value={fullName} onChangeText={setFullName} style={styles.input} placeholder={t("profile.phName")} placeholderTextColor={theme.colors.textLight} autoCapitalize="words" autoComplete="name" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => companyRef.current?.focus()} /></Field>
+        <Field label={t("auth.company")}><TextInput ref={companyRef} value={company} onChangeText={setCompany} style={styles.input} placeholder="Company GmbH" placeholderTextColor={theme.colors.textLight} autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => countryRef.current?.focus()} /></Field>
+        <Field label={t("auth.country")}><TextInput ref={countryRef} value={country} onChangeText={setCountry} style={styles.input} placeholder="Germany" placeholderTextColor={theme.colors.textLight} autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => phoneRef.current?.focus()} /></Field>
+        <Field label={t("profile.phone")}><TextInput ref={phoneRef} value={phone} onChangeText={setPhone} style={styles.input} keyboardType="phone-pad" autoComplete="tel" placeholder="+49 …" placeholderTextColor={theme.colors.textLight} returnKeyType="done" onSubmitEditing={() => { void save(); }} /></Field>
         <Pressable onPress={save} disabled={saving} style={({ pressed }) => [styles.saveBtnShadow, pressed && { opacity: 0.92 }]}>
           <LinearGradient
             colors={[theme.colors.brand, theme.colors.brandDark]}
@@ -591,7 +596,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
         <Text style={styles.deleteBtnText}>{t("deleteAccount.button")}</Text>
       </Pressable>
 
-      <Text style={styles.versionText}>XportACar · v1.0.0</Text>
+      <Text style={styles.versionText}>XportACar · {appVersionLabel()}</Text>
       </ScrollView>
 
       {/* Delete account confirmation modal */}
@@ -601,9 +606,9 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
         animationType="fade"
         onRequestClose={() => { if (!deleting) setDeleteOpen(false); }}
       >
-        <KeyboardAvoidingView
+        <KeyboardAvoider
+          sheet
           style={styles.delBackdrop}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <View style={styles.delSheet}>
             <View style={styles.delHeader}>
@@ -666,7 +671,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
               <Text style={styles.delCancelText}>{t("deleteAccount.cancel")}</Text>
             </Pressable>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </Modal>
 
       {/* Change-password modal */}
@@ -676,9 +681,9 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
         animationType="fade"
         onRequestClose={() => { if (!pwSaving) setPwOpen(false); }}
       >
-        <KeyboardAvoidingView
+        <KeyboardAvoider
+          sheet
           style={styles.delBackdrop}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <View style={styles.delSheet}>
             <View style={styles.delHeader}>
@@ -753,9 +758,9 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
               <Text style={styles.delCancelText}>{t("pw.cancel")}</Text>
             </Pressable>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </Modal>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

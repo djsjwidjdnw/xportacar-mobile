@@ -285,7 +285,11 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
               body={t("marketplace.noLiveBody")}
             />
           ) : (
-            <EmptyState icon="car-outline" title={t("marketplace.noMatches")} body={t("marketplace.empty")} />
+            items.length === 0 ? ( 
+               <EmptyState icon="car-outline" title={t("marketplace.noneTitle")} body={t("marketplace.noneBody")} /> 
+             ) : ( 
+               <EmptyState icon="car-outline" title={t("marketplace.noMatches")} body={t("marketplace.empty")} /> 
+             )
           )
         }
       />

@@ -250,7 +250,7 @@ function GradientButton({ label, onPress, loading }: { label: string; onPress: (
 
 const styles = StyleSheet.create({
   langRow: { alignItems: "center", marginBottom: 12 },
-  container: { padding: 24, paddingTop: 56, paddingBottom: 48 },
+  container: { padding: 24, paddingTop: 32, paddingBottom: 48 },
   header:    { alignItems: "center", marginBottom: 32 },
   logo:      { width: 180, height: 72 },
   tagline:   { marginTop: 10, fontSize: 13, fontWeight: "600", color: theme.colors.brand, letterSpacing: 0.5 },

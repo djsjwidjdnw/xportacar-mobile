@@ -140,6 +140,8 @@ const en: Dict = {
   "marketplace.noLiveTitle":   "No live auctions",
   "marketplace.noLiveBody":    "Nothing live right now. Switch to All Vehicles to see what's coming soon.",
   "marketplace.noMatches":     "No matches",
+  "marketplace.noneTitle": "No vehicles for sale right now",
+  "marketplace.noneBody": "New cars inspected in the UAE are listed regularly. Pull down to refresh.",
 
   "vehicle.specs":         "Specifications",
   "vehicle.features":      "Features & equipment",
@@ -675,6 +677,8 @@ const de: Dict = {
   "marketplace.noLiveTitle":   "Keine Live-Auktionen",
   "marketplace.noLiveBody":    "Aktuell nichts live. Wechseln Sie zu „Alle Fahrzeuge“.",
   "marketplace.noMatches":     "Keine Treffer",
+  "marketplace.noneTitle": "Derzeit keine Fahrzeuge im Angebot",
+  "marketplace.noneBody": "In den VAE geprüfte Fahrzeuge kommen regelmäßig hinzu. Zum Aktualisieren nach unten ziehen.",
 
   "vehicle.specs":      "Technische Daten",
   "vehicle.features":   "Ausstattung",
@@ -1208,6 +1212,8 @@ const fr: Dict = {
   "marketplace.noLiveTitle":   "Aucune enchère en direct",
   "marketplace.noLiveBody":    "Rien en direct. Passez à « Tous les véhicules ».",
   "marketplace.noMatches":     "Aucun résultat",
+  "marketplace.noneTitle": "Aucun véhicule en vente pour le moment",
+  "marketplace.noneBody": "De nouveaux véhicules inspectés aux Émirats sont mis en vente régulièrement. Tirez vers le bas pour actualiser.",
 
   "vehicle.specs":      "Caractéristiques",
   "vehicle.features":   "Équipement",
@@ -1741,6 +1747,8 @@ const ar: Dict = {
   "marketplace.noLiveTitle":   "لا توجد مزادات مباشرة",
   "marketplace.noLiveBody":    "لا شيء مباشر الآن. انتقل إلى „كل المركبات“.",
   "marketplace.noMatches":     "لا نتائج",
+  "marketplace.noneTitle": "لا توجد مركبات معروضة للبيع حاليًا",
+  "marketplace.noneBody": "تُعرض بانتظام سيارات جديدة تم فحصها في الإمارات. اسحب للأسفل للتحديث.",
 
   "vehicle.specs":      "المواصفات",
   "vehicle.features":   "المعدات",
