@@ -15,6 +15,7 @@ import { useTranslation, SUPPORTED, type Locale } from "../lib/i18n";
 import { appVersionLabel } from "../lib/appVersion";
 import { useBiddingEnabled } from "../lib/settings";
 import { theme, formatEur, formatMonthYear, isAuctionEnded, isAuctionLive } from "../lib/theme";
+import { intlLocale } from "../lib/intl";
 import {
   pickKycImage, pickKycDocument, uploadKycDocs,
   type PickedFile, type IdSubtype,
@@ -328,7 +329,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
             <View style={[styles.tag, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
               <Ionicons name="calendar-outline" size={12} color={theme.colors.white} />
               <Text style={[styles.tagText, { color: theme.colors.white }]}>
-                {t("profile.memberSince", { date: formatMonthYear(profile.created_at) })}
+                {t("profile.memberSince", { date: formatMonthYear(profile.created_at, intlLocale(locale)) })}
               </Text>
             </View>
           )}

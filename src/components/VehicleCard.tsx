@@ -11,6 +11,7 @@ import { enumLabel } from "../lib/labels";
 import { useBiddingEnabled } from "../lib/settings";
 import { daysLeftLabel, listingPrice, listingState } from "../lib/listing";
 import type { AuctionRow, VehicleRow } from "../lib/types";
+import { intlLocale } from "../lib/intl";
 
 export interface VehicleListItem extends VehicleRow {
   photo_url: string | null;
@@ -41,7 +42,7 @@ export function VehicleCard({
   isWatching?: boolean;
   onToggleWatch?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   // Fixed-price marketplace unless app_settings.bidding_enabled is on: one
   // price, the days left on the 7-day listing, and a Buy CTA.
   const bidding = useBiddingEnabled();
@@ -185,7 +186,7 @@ export function VehicleCard({
         </View>
 
         <View style={styles.specRow}>
-          <Spec icon="speedometer-outline">{formatKm(vehicle.mileage_km)}</Spec>
+          <Spec icon="speedometer-outline">{formatKm(vehicle.mileage_km, intlLocale(locale))}</Spec>
           <Spec icon="flash-outline" capitalize>{enumLabel(t, "fuel", vehicle.fuel_type)}</Spec>
           <Spec icon="cog-outline"   capitalize>{enumLabel(t, "transmission", vehicle.transmission)}</Spec>
         </View>
@@ -196,7 +197,7 @@ export function VehicleCard({
               {!bidding ? t("listing.price") : ended ? t("card.finalBid") : live ? t("auction.currentBid") : scheduled ? t("vehicle.startingPrice") : t("vehicle.listedPrice")}
             </Text>
             <Text style={styles.price}>
-              {formatEur(scheduled ? vehicle.auction?.starting_price_eur : price)}
+              {formatEur(scheduled ? vehicle.auction?.starting_price_eur : price, intlLocale(locale))}
             </Text>
           </View>
           {bidding && vehicle.auction && live && !ended && (

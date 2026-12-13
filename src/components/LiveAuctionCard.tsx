@@ -10,6 +10,7 @@ import {
 } from "../lib/theme";
 import { useTranslation } from "../lib/i18n";
 import type { VehicleListItem } from "./VehicleCard";
+import { intlLocale } from "../lib/intl";
 
 // Tick once per second so HH:MM:SS counts down in real-time. Each card
 // has its own ticker — 6-12 timers is fine; cleanup runs on unmount.
@@ -35,7 +36,7 @@ export function LiveAuctionCard({
   onToggleWatch?: () => void;
 }) {
   useSecondTick();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const auction = vehicle.auction;
   if (!auction) return null;
 
@@ -152,7 +153,7 @@ export function LiveAuctionCard({
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <Text style={styles.bidLabel}>{ended ? t("card.finalBid") : t("auction.currentBid")}</Text>
-          <Text style={styles.bidValue}>{formatEur(currentBid)}</Text>
+          <Text style={styles.bidValue}>{formatEur(currentBid, intlLocale(locale))}</Text>
           <Text style={styles.bidsCount}>
             {auction.bid_count} bid{auction.bid_count === 1 ? "" : "s"}
           </Text>

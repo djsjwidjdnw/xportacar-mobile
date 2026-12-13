@@ -27,7 +27,7 @@ export function ShippingOptions({
   onChange: (next: ShippingChoice) => void;
   rates?: ShippingRate[];
 }) {
-  const { format } = useCurrency();
+  const { format, formatExact } = useCurrency();
   const { t } = useTranslation();
   const [fetched, setFetched] = useState<ShippingRate[]>(FALLBACK_RATES);
   const rates = ratesProp ?? fetched;
@@ -78,7 +78,7 @@ export function ShippingOptions({
         title={t("shipping.doorToDoor")}
         subtitle={t("shipping.doorToDoorSubtitle")}
         priceLabel={t("shipping.from")}
-        priceValue={t("shipping.doorPriceValue", { base: format(PORT_FLAT_EUR), perKm: `€${DOOR_PER_KM_EUR.toFixed(2)}` })}
+        priceValue={t("shipping.doorPriceValue", { base: format(PORT_FLAT_EUR), perKm: formatExact(DOOR_PER_KM_EUR) })}
       />
 
       <Text style={styles.sectionEyebrow}>{t("shipping.addOnService")}</Text>

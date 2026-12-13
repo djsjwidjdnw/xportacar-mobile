@@ -33,17 +33,17 @@ export const theme = {
   },
 };
 
-export const formatEur = (n: number | null | undefined): string => {
+export const formatEur = (n: number | null | undefined, locale: string = "en-GB"): string => {
   if (n == null) return "—";
   try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+    return new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
   } catch {
     return `€${Math.round(n).toLocaleString("en-GB")}`;
   }
 };
 
-export const formatKm = (n: number | null | undefined): string =>
-  n == null ? "—" : `${n.toLocaleString("en-GB")} km`;
+export const formatKm = (n: number | null | undefined, locale: string = "en-GB"): string =>
+  n == null ? "—" : `${n.toLocaleString(locale)} km`;
 
 // Small thumbnail variant for list/grid cards so we don't pull full-size
 // photos over cellular at 100k-vehicle scale. Supabase Storage URLs → image
@@ -194,7 +194,7 @@ export const formatScheduledStartLong = (startIso: string): string => {
 };
 
 // Member-since helper for the profile screen.
-export const formatMonthYear = (iso: string): string => {
+export const formatMonthYear = (iso: string, locale: string = "en-GB"): string => {
   const d = new Date(iso);
-  return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return d.toLocaleDateString(locale, { month: "long", year: "numeric" });
 };

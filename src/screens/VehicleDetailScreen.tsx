@@ -28,6 +28,7 @@ import { useBiddingEnabled } from "../lib/settings";
 import { daysLeftLabel, listingPrice, listingState } from "../lib/listing";
 import type { AuctionRow, VehicleRow, VehicleDamageRow, VehiclePhotoRow, PaintThicknessReadingRow } from "../lib/types";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
+import { intlLocale } from "../lib/intl";
 
 // PostgREST returns the embedded `auctions` row as an OBJECT (not an
 // array) when the parent FK is unique, which auctions.vehicle_id is. We
@@ -90,7 +91,7 @@ export function VehicleDetailScreen({
   navigation: { navigate: (s: string, p?: object) => void };
 }) {
   const { id } = route.params;
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { format } = useCurrency();
   const { user } = useAuth();
   const [vehicle, setVehicle] = useState<VehicleFull | null>(null);
@@ -328,7 +329,7 @@ export function VehicleDetailScreen({
           <Section title={t("vehicle.specs")} icon="information-circle-outline">
             <View style={styles.specGrid}>
               <Spec icon="barcode-outline"        label={t("vehicle.specVin")}          value={vehicle.vin} />
-              <Spec icon="speedometer-outline"    label={t("vehicle.specMileage")}      value={formatKm(vehicle.mileage_km)} />
+              <Spec icon="speedometer-outline"    label={t("vehicle.specMileage")}      value={formatKm(vehicle.mileage_km, intlLocale(locale))} />
               <Spec icon="flash-outline"          label={t("vehicle.specFuel")}         value={enumLabel(t, "fuel", vehicle.fuel_type)} capitalize />
               <Spec icon="cog-outline"            label={t("vehicle.specTransmission")} value={enumLabel(t, "transmission", vehicle.transmission)} capitalize />
               <Spec icon="car-sport-outline"      label={t("vehicle.specBody")}         value={enumLabel(t, "body", vehicle.body_type)} />
@@ -560,9 +561,9 @@ function InspectionReportModal({
   damages: VehicleDamageRow[];
   paintReadings: PaintThicknessReadingRow[];
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const inspectedOn = vehicle.inspection_date
-    ? new Date(vehicle.inspection_date).toLocaleDateString("en-GB", {
+    ? new Date(vehicle.inspection_date).toLocaleDateString(intlLocale(locale), {
         weekday: "short", day: "numeric", month: "long", year: "numeric",
       })
     : "—";
