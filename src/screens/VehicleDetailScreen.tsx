@@ -253,7 +253,8 @@ export function VehicleDetailScreen({
               );
               return;
             }
-            navigation.navigate("AuctionWon", { id: auction.id });
+            // The order starts from the shipping choice made here (B-33).
+            navigation.navigate("AuctionWon", { id: auction.id, shipping });
           },
         },
       ],

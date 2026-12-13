@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View,
+  Alert, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, Modal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -22,12 +22,14 @@ import {
   shippingCostEur, distanceFromHamburgCoords, distanceFromHamburgKm,
 } from "../lib/distance";
 import {
-  AddressAutocomplete, EMPTY_DELIVERY_ADDRESS, countryName,
+  AddressAutocomplete, EMPTY_DELIVERY_ADDRESS, countryName, countryLabel,
   type DeliveryAddress,
 } from "../components/AddressAutocomplete";
-import { type ShippingChoice } from "../components/ShippingOptions";
+import { type ShippingChoice, PORT_COUNTRY } from "../components/ShippingOptions";
+import { FALLBACK_RATES, getShippingRates, portLabel, portRoutes, type ShippingRate } from "../lib/shipping";
 import type { AuctionRow, VehicleRow, VehicleStatus } from "../lib/types";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
+import { KeyboardAvoider, KeyboardAwareScroll } from "../components/KeyboardAwareScroll";
 
 interface AuctionFull extends AuctionRow {
   vehicle: VehicleRow;
@@ -90,6 +92,7 @@ interface InvoiceRow {
   platform_fee_eur: number | string | null;
   total_eur: number | string | null;
   shipping_method: string | null;
+  shipping_port?: string | null;
   extras: { name: string; price_eur: number }[] | null;
   shipping_line1: string | null;
   shipping_line2: string | null;
@@ -101,7 +104,7 @@ interface InvoiceRow {
 }
 
 const INVOICE_COLUMNS =
-  "id, created_at, payment_confirmed_at, status, amount_eur, platform_fee_eur, total_eur, shipping_method, extras, " +
+  "id, created_at, payment_confirmed_at, status, amount_eur, platform_fee_eur, total_eur, shipping_method, shipping_port, extras, " +
   "shipping_line1, shipping_line2, shipping_city, shipping_postal_code, shipping_country, shipping_latitude, shipping_longitude";
 
 const isTuvExtra = (name: string) => /t[üu]v|german registration/i.test(name);
@@ -157,7 +160,7 @@ export function AuctionWonScreen({
   route: { params: { id: string; shipping?: ShippingChoice } };
   navigation: { navigate: (s: string, p?: object) => void; goBack: () => void };
 }) {
-  const { id } = route.params;
+  const { id, shipping: chosen } = route.params;
   const { user } = useAuth();
   const { format } = useCurrency();
   const { t, locale } = useTranslation();
@@ -170,10 +173,14 @@ export function AuctionWonScreen({
   useLeaveMissingListing(missing);
   const [now, setNow] = useState(new Date());
 
-  // Shipping + delivery selection (drives the invoice total below).
-  const [shippingMethod, setShippingMethod] = useState<"standard" | "door_to_door">("standard");
+  // Shipping + delivery selection (drives the invoice total below). Starts from
+  // the choice made on the vehicle page (it used to reset to Hamburg / no TÜV);
+  // a confirmed order, once loaded, takes precedence.
+  const [shippingMethod, setShippingMethod] = useState<"standard" | "door_to_door">(chosen?.method.kind === "door" ? "door_to_door" : "standard");
+  const [port, setPort] = useState<string>(chosen?.method.kind === "port" ? chosen.method.port : "Hamburg");
+  const [rates, setRates] = useState<ShippingRate[]>(FALLBACK_RATES);
   const [address, setAddress] = useState<DeliveryAddress>(EMPTY_DELIVERY_ADDRESS);
-  const [tuv, setTuv] = useState(false);
+  const [tuv, setTuv] = useState(chosen?.tuv ?? false);
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderSaved, setOrderSaved] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -184,6 +191,14 @@ export function AuctionWonScreen({
   const [proofFiles, setProofFiles] = useState<ProofFile[]>([]);
   const [proofNote, setProofNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // RoRo ports (the seed is shown while loading / offline), as on the vehicle page.
+  useEffect(() => {
+    let on = true;
+    getShippingRates().then((r) => { if (on) setRates(r); });
+    return () => { on = false; };
+  }, []);
+  const ports = portRoutes(rates);
 
   const loadInvoice = async () => {
     if (!user) return;
@@ -200,6 +215,7 @@ export function AuctionWonScreen({
       restoredRef.current = true;
       if (row.shipping_method === "door_to_door" || row.shipping_method === "standard") {
         setShippingMethod(row.shipping_method);
+        if (row.shipping_method === "standard") setPort(row.shipping_port ?? "Hamburg");
         setTuv((row.extras ?? []).some((e) => isTuvExtra(String(e?.name ?? ""))));
         if (row.shipping_method === "door_to_door") {
           setAddress({
@@ -256,7 +272,7 @@ export function AuctionWonScreen({
   const addImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) { Alert.alert(t("won.photosDisabledTitle"), t("won.photosDisabledBody")); return; }
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8 });
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
     if (res.canceled || !res.assets?.[0]) return;
     const a = res.assets[0];
     addProof({ uri: a.uri, name: a.fileName ?? `proof-${Date.now()}.jpg`, mimeType: a.mimeType ?? "image/jpeg", size: a.fileSize ?? 0 });
@@ -412,6 +428,7 @@ export function AuctionWonScreen({
       if (!tok) throw new Error(t("auction.tryAgain"));
       const body = {
         shippingMethod,
+        shippingPort: isDoor ? null : port,
         shippingEur: methodEur,
         distanceKm,
         ...(isDoor ? {
@@ -458,8 +475,10 @@ export function AuctionWonScreen({
   const vehicleStatus: VehicleStatus | null = v.status ?? null;
   const currentStepIndex = TIMELINE_STEPS.indexOf(vehicleStatus as TimelineStatus);
 
+  // Keyboard-aware: on Android (edge-to-edge, no window resize) the delivery
+  // address fields sat behind the keyboard while typing (B-37).
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: theme.colors.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
+    <KeyboardAwareScroll style={{ flex: 1, backgroundColor: theme.colors.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       {/* Celebration banner */}
       <LinearGradient
         colors={["#039855", "#027A48"]}
@@ -566,10 +585,36 @@ export function AuctionWonScreen({
               <View style={[styles.radio, !isDoor && styles.radioActive]}>{!isDoor && <View style={styles.radioInner} />}</View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.shipTitle}>{t("won.standardShipping")}</Text>
-                <Text style={styles.shipSub}>{t("won.standardSub")}</Text>
+                <Text style={styles.shipSub}>{t("won.standardSub", { port: portLabel(port, t) })}</Text>
               </View>
               <Text style={styles.shipPrice}>{format(PORT_FLAT_EUR)}</Text>
             </Pressable>
+
+            {/* RoRo port (same price for every port) — the order records it */}
+            {!isDoor && (
+              <View style={styles.portList}>
+                {ports.map((r, i) => {
+                  const name = r.destination_port ?? "";
+                  const on = name === port;
+                  const code = PORT_COUNTRY[name];
+                  return (
+                    <Pressable
+                      key={r.route_key}
+                      onPress={() => { setPort(name); setOrderSaved(false); }}
+                      style={({ pressed }) => [styles.portRow, i === ports.length - 1 && { borderBottomWidth: 0 }, pressed && { opacity: 0.9 }]}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                    >
+                      <View style={[styles.radio, on && styles.radioActive]}>{on && <View style={styles.radioInner} />}</View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.portName} numberOfLines={1}>{portLabel(name, t)}{code ? `, ${countryLabel(code, t)}` : ""}</Text>
+                        <Text style={styles.portMeta}>{t("shipping.transitDays", { min: r.transit_days_min ?? "", max: r.transit_days_max ?? "" })}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
 
             {/* Door-to-door */}
             <Pressable
@@ -634,7 +679,7 @@ export function AuctionWonScreen({
           <LineItem label={t("won.hammer")} value={format(hammerEur)} />
           <LineItem label={t("won.platformFee")} value={format(feeEur)} />
           <LineItem
-            label={isDoor ? `${t("shipping.doorToDoor")} (${distanceKm ?? 0} km)` : t("won.standardShipping")}
+            label={isDoor ? `${t("shipping.doorToDoor")} (${distanceKm ?? 0} km)` : `${t("won.standardShipping")} (${portLabel(port, t)})`}
             value={format(methodEur)}
             sub={t("won.selectedDelivery")}
           />
@@ -809,7 +854,7 @@ export function AuctionWonScreen({
 
       {/* Payment proof upload modal */}
       <Modal visible={proofOpen} transparent animationType="slide" onRequestClose={() => setProofOpen(false)}>
-        <KeyboardAvoidingView style={styles.proofBackdrop} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <KeyboardAvoider sheet style={styles.proofBackdrop}>
           <View style={styles.proofSheet}>
             <View style={styles.proofHeader}>
               <Text style={styles.proofTitle}>{t("won.proofModalTitle")}</Text>
@@ -859,9 +904,9 @@ export function AuctionWonScreen({
               <Text style={styles.proofSubmitText}>{submitting ? t("won.submitting") : t("won.submitProof")}</Text>
             </Pressable>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </Modal>
-    </ScrollView>
+    </KeyboardAwareScroll>
   );
 }
 
@@ -878,6 +923,16 @@ function LineItem({ label, sub, value }: { label: string; sub?: string; value: s
 }
 
 const styles = StyleSheet.create({
+  portList: {
+    marginTop: -2, marginLeft: 14, borderLeftWidth: 2, borderLeftColor: theme.colors.border,
+    paddingLeft: 12,
+  },
+  portRow: {
+    flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10,
+    borderBottomWidth: 1, borderBottomColor: theme.colors.border,
+  },
+  portName: { fontSize: 14, fontWeight: "700", color: theme.colors.text },
+  portMeta: { fontSize: 12, color: theme.colors.textMuted, marginTop: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
   heroCard: {
@@ -962,11 +1017,12 @@ const styles = StyleSheet.create({
   proofBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   proofSheet: { backgroundColor: theme.colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 36, gap: 12 },
   proofHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  proofTitle: { fontSize: 16, fontWeight: "800", color: theme.colors.text },
+  // flex + margin: long titles (DE "Zahlung bestätigen & Nachweis hochladen") wrap instead of running under the close icon.
+  proofTitle: { flex: 1, marginRight: 12, fontSize: 16, fontWeight: "800", color: theme.colors.text },
   proofSub: { fontSize: 12, color: theme.colors.textMuted, lineHeight: 17 },
   proofPickRow: { flexDirection: "row", gap: 10 },
-  proofPickBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 44, borderRadius: 10, borderWidth: 1, borderColor: theme.colors.brand, backgroundColor: theme.colors.brandLight },
-  proofPickText: { color: theme.colors.brand, fontWeight: "800", fontSize: 13 },
+  proofPickBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: theme.colors.brand, backgroundColor: theme.colors.brandLight },
+  proofPickText: { flexShrink: 1, textAlign: "center", color: theme.colors.brand, fontWeight: "800", fontSize: 13 },
   proofFileRow: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: theme.colors.border },
   proofFileName: { flex: 1, fontSize: 13, color: theme.colors.text, fontWeight: "600" },
   proofNote: { minHeight: 64, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10, padding: 12, fontSize: 13, color: theme.colors.text, textAlignVertical: "top" },

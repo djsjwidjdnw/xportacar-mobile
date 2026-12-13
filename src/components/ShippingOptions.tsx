@@ -16,7 +16,7 @@ import {
 export { getShippingPriceEur, describeShipping, describeMethod, getMethodPriceEur, tuvPriceEur };
 export type { ShippingChoice, ShippingRate };
 
-const PORT_COUNTRY: Record<string, string> = {
+export const PORT_COUNTRY: Record<string, string> = {
   Hamburg: "DE", Rotterdam: "NL", Bremerhaven: "DE",
   Antwerp: "BE", Genoa: "IT", Barcelona: "ES",
 };
