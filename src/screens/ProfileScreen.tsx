@@ -19,6 +19,7 @@ import {
   type PickedFile, type IdSubtype,
 } from "../lib/kycUpload";
 import type { ProfileRow } from "../lib/types";
+import { kycReasonText } from "../lib/kycReasons";
 
 const KYC_ID_TYPES: { value: IdSubtype; key: string }[] = [
   { value: "passport",        key: "register.idPassport" },
@@ -350,7 +351,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
             {rejected && profile.kyc_rejection_reason ? (
               <Text style={styles.kycReason}>
                 <Text style={styles.kycReasonLabel}>{t("profile.kycReasonLabel")}: </Text>
-                {profile.kyc_rejection_reason}
+                {kycReasonText(profile.kyc_rejection_reason, locale)}
               </Text>
             ) : null}
 
