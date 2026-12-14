@@ -760,7 +760,7 @@ export function AuctionWonScreen({
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.deadlineEyebrow, { color: theme.colors.success }]}>{t("won.paidTitle")}</Text>
-              <Text style={[styles.payBody, { marginTop: 6 }]}>{t("won.paidBody")}</Text>
+              <Text style={[styles.payBody, { marginTop: 6 }]}>{t(vehicleStatus === "delivered" ? "won.paidBodyDelivered" : "won.paidBody")}</Text>
             </View>
           </View>
         </View>
