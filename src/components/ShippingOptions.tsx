@@ -81,6 +81,7 @@ export function ShippingOptions({
         subtitle={t("shipping.doorToDoorSubtitle")}
         priceLabel={t("shipping.from")}
         priceValue={t("shipping.doorPriceValue", { base: format(PORT_FLAT_EUR), perKm: formatExact(DOOR_PER_KM_EUR) })}
+        stackPrice
       />
 
       <Text style={styles.sectionEyebrow}>{t("shipping.addOnService")}</Text>
@@ -99,7 +100,7 @@ export function ShippingOptions({
         </View>
         <View style={styles.textBlock}>
           <Text style={styles.title} numberOfLines={2}>{t("shipping.germanRegistration")}</Text>
-          <Text style={styles.subtitle} numberOfLines={2}>{t("shipping.germanRegistrationSubtitle")}</Text>
+          <Text style={styles.subtitle} numberOfLines={3}>{t("shipping.germanRegistrationSubtitle")}</Text>
         </View>
         <View style={styles.priceBlock}>
           <Text style={styles.priceCaption} numberOfLines={1}>{t("shipping.add")}</Text>
@@ -112,8 +113,11 @@ export function ShippingOptions({
   );
 }
 
+// stackPrice: the price goes under the text instead of a right-hand column,
+// for a price too wide to sit beside the title (door-to-door: "From €4,500 +
+// €3.50/km" squeezed the German title into "Haus-zu-Haus-Lieferu/ng").
 function Row({
-  active, onPress, icon, title, subtitle, priceLabel, priceValue,
+  active, onPress, icon, title, subtitle, priceLabel, priceValue, stackPrice = false,
 }: {
   active: boolean;
   onPress: () => void;
@@ -122,6 +126,7 @@ function Row({
   subtitle: string;
   priceLabel: string;
   priceValue?: string;
+  stackPrice?: boolean;
 }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, active && styles.rowActive, pressed && { opacity: 0.95 }]}>
@@ -133,18 +138,25 @@ function Row({
       </View>
       <View style={styles.textBlock}>
         <Text style={styles.title} numberOfLines={2}>{title}</Text>
-        <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text>
+        <Text style={styles.subtitle} numberOfLines={stackPrice ? 3 : 2}>{subtitle}</Text>
+        {stackPrice && priceValue ? (
+          <Text style={styles.stackedPrice} numberOfLines={1}>
+            <Text style={styles.priceCaption}>{priceLabel} </Text>{priceValue}
+          </Text>
+        ) : null}
       </View>
-      <View style={styles.priceBlock}>
-        {priceValue ? (
-          <>
-            <Text style={styles.priceCaption} numberOfLines={1}>{priceLabel}</Text>
-            <Text style={styles.priceValue} numberOfLines={1}>{priceValue}</Text>
-          </>
-        ) : (
-          <Text style={styles.priceValue} numberOfLines={1}>{priceLabel}</Text>
-        )}
-      </View>
+      {stackPrice && priceValue ? null : (
+        <View style={styles.priceBlock}>
+          {priceValue ? (
+            <>
+              <Text style={styles.priceCaption} numberOfLines={1}>{priceLabel}</Text>
+              <Text style={styles.priceValue} numberOfLines={1}>{priceValue}</Text>
+            </>
+          ) : (
+            <Text style={styles.priceValue} numberOfLines={1}>{priceLabel}</Text>
+          )}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -167,6 +179,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 11, color: theme.colors.textLight, marginTop: 2, fontWeight: "600", lineHeight: 15 },
   priceCaption: { fontSize: 9, color: theme.colors.textLight, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.5 },
   priceValue: { fontSize: 13, fontWeight: "800", color: theme.colors.brand, marginTop: 2 },
+  stackedPrice: { fontSize: 13, fontWeight: "800", color: theme.colors.brand, marginTop: 6 },
   groupCard: { borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.white, paddingHorizontal: 14, paddingTop: 8 },
   groupHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8 },
   groupTitle: { fontSize: 12, fontWeight: "800", color: theme.colors.text, textTransform: "uppercase", letterSpacing: 0.5 },
