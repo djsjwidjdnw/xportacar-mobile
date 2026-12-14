@@ -28,6 +28,7 @@ import { useBiddingEnabled } from "../lib/settings";
 import { daysLeftLabel, listingPrice, listingState } from "../lib/listing";
 import type { AuctionRow, VehicleRow, VehicleDamageRow, VehiclePhotoRow, PaintThicknessReadingRow } from "../lib/types";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
+import { drivetrainLabel, marketSpecLabel } from "../lib/specLabels";
 import { intlLocale } from "../lib/intl";
 import { PLATFORM_FEE_PCT } from "../lib/distance";
 
@@ -336,12 +337,12 @@ export function VehicleDetailScreen({
               <Spec icon="speedometer-outline"    label={t("vehicle.specMileage")}      value={formatKm(vehicle.mileage_km, intlLocale(locale))} />
               <Spec icon="flash-outline"          label={t("vehicle.specFuel")}         value={enumLabel(t, "fuel", vehicle.fuel_type)} capitalize />
               <Spec icon="cog-outline"            label={t("vehicle.specTransmission")} value={enumLabel(t, "transmission", vehicle.transmission)} capitalize />
-            <Spec icon="git-network-outline"    label={t("vehicle.specDrivetrain")}   value={vehicle.drivetrain || "—"} />
+            <Spec icon="git-network-outline"    label={t("vehicle.specDrivetrain")}   value={drivetrainLabel(vehicle.drivetrain, locale) || "—"} />
             <Spec icon="hardware-chip-outline"  label={t("vehicle.specEngine")}       value={vehicle.engine || "—"} />
               <Spec icon="car-sport-outline"      label={t("vehicle.specBody")}         value={enumLabel(t, "body", vehicle.body_type)} />
               <Spec icon="color-palette-outline"  label={t("vehicle.specExterior")}     value={vehicle.exterior_color ?? "—"} />
               <Spec icon="color-fill-outline"     label={t("vehicle.specInterior")}     value={vehicle.interior_color ?? "—"} />
-            <Spec icon="globe-outline"          label={t("vehicle.specMarketSpec")}   value={vehicle.market_spec || "—"} />
+            <Spec icon="globe-outline"          label={t("vehicle.specMarketSpec")}   value={marketSpecLabel(vehicle.market_spec, locale) || "—"} />
             <Spec icon="calendar-outline"       label={t("vehicle.specFirstRegistration")} value={vehicle.first_registration
               ? new Date(vehicle.first_registration).toLocaleDateString(intlLocale(locale), { day: "numeric", month: "long", year: "numeric" })
               : "—"} />
