@@ -5,6 +5,9 @@
 //   Standard port shipping ......... €4500 flat (any destination)
 //   Door-to-door ................... €4500 + €3.50 / km from Hamburg
 
+/** Platform fee on the vehicle price — same as the web's distance.ts and finalize_my_invoice() (2.9%). */
+export const PLATFORM_FEE_PCT = 0.029;
+
 export const PORT_FLAT_EUR = 4500;
 export const DOOR_PER_KM_EUR = 3.5;
 export const OTHER_DEFAULT_KM = 800;

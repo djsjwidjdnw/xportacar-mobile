@@ -19,7 +19,7 @@ import { useCurrency } from "../lib/currency";
 import { useAuth } from "../lib/auth";
 import { useTranslation } from "../lib/i18n";
 import {
-  PORT_FLAT_EUR, TUV_EUR,
+  PORT_FLAT_EUR, TUV_EUR, PLATFORM_FEE_PCT,
   shippingCostEur, distanceFromHamburgCoords, distanceFromHamburgKm,
 } from "../lib/distance";
 import {
@@ -69,7 +69,6 @@ function formatCountdownToDeadline(deadline: Date, now: Date, t: TFn): string {
   return t("won.remainingMins", { mins });
 }
 
-const PLATFORM_FEE_PCT = 0.029;
 const CONFIRM_WINDOW_HOURS = 36;
 const PAYMENT_WORKING_DAYS = 5;
 

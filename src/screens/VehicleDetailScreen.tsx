@@ -29,6 +29,7 @@ import { daysLeftLabel, listingPrice, listingState } from "../lib/listing";
 import type { AuctionRow, VehicleRow, VehicleDamageRow, VehiclePhotoRow, PaintThicknessReadingRow } from "../lib/types";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
 import { intlLocale } from "../lib/intl";
+import { PLATFORM_FEE_PCT } from "../lib/distance";
 
 // PostgREST returns the embedded `auctions` row as an OBJECT (not an
 // array) when the parent FK is unique, which auctions.vehicle_id is. We
@@ -208,7 +209,9 @@ export function VehicleDetailScreen({
   // Server pricing: door-to-door is €4,500 + €3.50/km, so its estimate is a minimum.
   const shippingEur = getShippingPriceEur(shipping);
   const isDoorEstimate = shipping.method.kind === "door";
-  const totalEur = priceEur + shippingEur;
+  // The invoice adds the 2.9% platform fee (finalize_my_invoice): so does the estimate.
+  const feeEur = Math.round(priceEur * PLATFORM_FEE_PCT * 100) / 100;
+  const totalEur = priceEur + feeEur + shippingEur;
 
   // UAE vs EU market prices: the stored lookup only (never triggered from here).
   const market = useMarketPrices(vehicle?.id);
@@ -365,6 +368,7 @@ export function VehicleDetailScreen({
                 <Text style={styles.totalBreakdown}>
                   {t("vehicle.totalBreakdown", {
                     price: format(priceEur),
+                    fee: format(feeEur),
                     shipping: format(shippingEur),
                     method: describeShipping(shipping, t),
                   })}
