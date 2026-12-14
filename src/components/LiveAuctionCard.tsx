@@ -148,7 +148,7 @@ export function LiveAuctionCard({
             {`${vehicle.year} ${vehicle.make} ${vehicle.model}${vehicle.trim ? " " + vehicle.trim : ""}`}
           </Text>
           <Text style={styles.subtitle} numberOfLines={1}>
-            {vehicle.exterior_color ?? "—"} · {vehicle.location_city}
+            {[vehicle.exterior_color?.trim(), vehicle.location_city].filter(Boolean).join(" · ")}
           </Text>
         </View>
         <View style={{ alignItems: "flex-end" }}>
