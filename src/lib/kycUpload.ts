@@ -9,6 +9,7 @@ import { Alert } from "react-native";
 import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
+import { readablePickedName } from "./pickedName";
 
 // Web origin for the KYC API. Ships in the OTA manifest (extra.webUrl). Must be
 // the canonical www host (apex 307-redirects to www and fetch drops the
@@ -56,7 +57,7 @@ export async function pickKycImage(
   });
   if (res.canceled || !res.assets?.[0]) return null;
   const a = res.assets[0];
-  const name = a.fileName ?? `kyc-${Date.now()}.jpg`;
+  const name = readablePickedName(a.fileName, a.mimeType, "photo");
   return { uri: a.uri, name, mimeType: normalizeMime(name, a.mimeType) };
 }
 
@@ -70,7 +71,7 @@ export async function pickKycDocument(): Promise<PickedFile | null> {
   });
   if (res.canceled || !res.assets?.[0]) return null;
   const a = res.assets[0];
-  const name = a.name ?? `kyc-${Date.now()}`;
+  const name = readablePickedName(a.name, a.mimeType, "document");
   return { uri: a.uri, name, mimeType: normalizeMime(name, a.mimeType) };
 }
 

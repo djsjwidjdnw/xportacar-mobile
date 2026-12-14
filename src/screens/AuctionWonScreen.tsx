@@ -31,6 +31,7 @@ import { FALLBACK_RATES, getShippingRates, portLabel, portRoutes, type ShippingR
 import type { AuctionRow, VehicleRow, VehicleStatus } from "../lib/types";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
 import { KeyboardAvoider, KeyboardAwareScroll } from "../components/KeyboardAwareScroll";
+import { readablePickedName } from "../lib/pickedName";
 
 interface AuctionFull extends AuctionRow {
   vehicle: VehicleRow;
@@ -293,14 +294,14 @@ export function AuctionWonScreen({
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
     if (res.canceled || !res.assets?.[0]) return;
     const a = res.assets[0];
-    addProof({ uri: a.uri, name: a.fileName ?? `proof-${Date.now()}.jpg`, mimeType: a.mimeType ?? "image/jpeg", size: a.fileSize ?? 0 });
+    addProof({ uri: a.uri, name: readablePickedName(a.fileName, a.mimeType ?? "image/jpeg", "photo"), mimeType: a.mimeType ?? "image/jpeg", size: a.fileSize ?? 0 });
   };
 
   const addDocument = async () => {
     const res = await DocumentPicker.getDocumentAsync({ type: ["application/pdf", "image/png", "image/jpeg"], multiple: false, copyToCacheDirectory: true });
     if (res.canceled || !res.assets?.[0]) return;
     const a = res.assets[0];
-    addProof({ uri: a.uri, name: a.name ?? `proof-${Date.now()}`, mimeType: a.mimeType ?? "application/pdf", size: a.size ?? 0 });
+    addProof({ uri: a.uri, name: readablePickedName(a.name, a.mimeType ?? "application/pdf", "document"), mimeType: a.mimeType ?? "application/pdf", size: a.size ?? 0 });
   };
 
   const addProof = (f: ProofFile) => {
