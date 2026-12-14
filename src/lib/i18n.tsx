@@ -5,7 +5,7 @@
 // - setLocale updates state synchronously (instant re-render across all
 //   screens) AND persists to both SecureStore and the user profile.
 
-import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { I18nManager } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import * as Updates from "expo-updates";
@@ -2350,6 +2350,13 @@ const I18nContext = createContext<I18nValue | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("en");
   const [switching, setSwitching] = useState(false);
+  // Who is signed in (undefined until the first auth event), the current locale
+  // for the auth listener, and whether the language was picked while signed
+  // out (the sign-in screen's language pills) during this run.
+  const userIdRef = useRef<string | null | undefined>(undefined);
+  const localeRef = useRef<Locale>("en");
+  const pickedSignedOut = useRef(false);
+  localeRef.current = locale;
 
   // On mount: prefer the signed-in user's profile.language, fall back to
   // SecureStore (across sign-outs), then default.
@@ -2389,6 +2396,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // then reload via expo-updates. Without the reload the screen stays mirrored
   // when going RTL → LTR.
   const setLocale = useCallback(async (next: Locale) => {
+    if (userIdRef.current === null) pickedSignedOut.current = true;
     const shouldBeRtl = next === "ar";
     const directionChanged = I18nManager.isRTL !== shouldBeRtl;
 
@@ -2412,6 +2420,37 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       // already set and applies on the next manual restart; free the picker.
       setSwitching(false);
     }
+  }, []);
+
+  // A real sign-in (signed out -> signed in, not the session restored at
+  // launch): a language picked on the sign-in screen is saved to the profile,
+  // so it survives the next launch and e-mails/notifications use it; without
+  // such a pick the profile's language is adopted right away instead of at
+  // the next launch.
+  const setLocaleRef = useRef(setLocale);
+  setLocaleRef.current = setLocale;
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      const uid = session?.user?.id ?? null;
+      const prev = userIdRef.current;
+      userIdRef.current = uid;
+      if (event !== "SIGNED_IN" || prev !== null || !uid) return;
+      if (pickedSignedOut.current) {
+        pickedSignedOut.current = false;
+        setTimeout(() => { void persistLocaleToProfile(localeRef.current); }, 0);
+        return;
+      }
+      setTimeout(() => {
+        void (async () => {
+          try {
+            const { data } = await supabase.from("profiles").select("language").eq("id", uid).single();
+            const l = (data as { language?: string } | null)?.language;
+            if (l && SUPPORTED.includes(l as Locale) && l !== localeRef.current) await setLocaleRef.current(l as Locale);
+          } catch { /* offline: keep the current language */ }
+        })();
+      }, 0);
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   const t = useCallback(
