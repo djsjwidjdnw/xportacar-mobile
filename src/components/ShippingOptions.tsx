@@ -98,13 +98,13 @@ export function ShippingOptions({
             <Ionicons name="document-text-outline" size={16} color={value.tuv ? theme.colors.white : theme.colors.brand} />
           </View>
         </View>
+        {/* Price under the text (full-width title and subtitle), as for door-to-door. */}
         <View style={styles.textBlock}>
           <Text style={styles.title} numberOfLines={2}>{t("shipping.germanRegistration")}</Text>
           <Text style={styles.subtitle} numberOfLines={3}>{t("shipping.germanRegistrationSubtitle")}</Text>
-        </View>
-        <View style={styles.priceBlock}>
-          <Text style={styles.priceCaption} numberOfLines={1}>{t("shipping.add")}</Text>
-          <Text style={styles.priceValue} numberOfLines={1}>{format(TUV_EUR)}</Text>
+          <Text style={styles.stackedPrice} numberOfLines={1}>
+            <Text style={styles.priceCaption}>{t("shipping.add")} </Text>{format(TUV_EUR)}
+          </Text>
         </View>
       </Pressable>
 
