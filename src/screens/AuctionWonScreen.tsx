@@ -816,7 +816,9 @@ export function AuctionWonScreen({
         </View>
       )}
 
-      {/* Payment instructions */}
+      {/* Payment instructions — not once the invoice is paid or cancelled
+          (they read as a request to pay again on a delivered order). */}
+      {!locked && (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Ionicons name="card-outline" size={16} color={theme.colors.brand} />
@@ -852,6 +854,7 @@ export function AuctionWonScreen({
           </Pressable>
         </View>
       </View>
+      )}
 
       {/* Footer actions */}
       <View style={styles.footer}>
