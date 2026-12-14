@@ -206,7 +206,7 @@ export function RegisterScreen({ navigation }: { navigation: { goBack: () => voi
           <TextInput ref={companyRef} value={company} onChangeText={setCompany} placeholder="AutoHaus Weber GmbH" style={styles.input} placeholderTextColor={theme.colors.textLight} autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => countryRef.current?.focus()} />
         </Field>
         <Field label={t("auth.country")}>
-          <TextInput ref={countryRef} value={country} onChangeText={setCountry} placeholder="Germany" style={styles.input} placeholderTextColor={theme.colors.textLight} autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()} />
+          <TextInput ref={countryRef} value={country} onChangeText={setCountry} placeholder={t("country.DE")} style={styles.input} placeholderTextColor={theme.colors.textLight} autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()} />
         </Field>
         <Field label={t("auth.email")} required>
           <TextInput
