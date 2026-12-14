@@ -91,6 +91,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
   const [pwNew, setPwNew] = useState("");
   const [pwConfirm, setPwConfirm] = useState("");
   const [pwShowNew, setPwShowNew] = useState(false);
+  const [pwShowCurrent, setPwShowCurrent] = useState(false);
   const [pwShowConfirm, setPwShowConfirm] = useState(false);
   const [pwSaving, setPwSaving] = useState(false);
 
@@ -161,7 +162,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
 
   const openChangePw = () => {
     setPwCurrent(""); setPwNew(""); setPwConfirm("");
-    setPwShowNew(false); setPwShowConfirm(false);
+    setPwShowNew(false); setPwShowConfirm(false); setPwShowCurrent(false);
     setPwOpen(true);
   };
 
@@ -700,19 +701,24 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
             </View>
 
             <Text style={styles.delInputLabel}>{t("pw.current")}</Text>
-            <TextInput
-              value={pwCurrent}
-              onChangeText={setPwCurrent}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => pwNewRef.current?.focus()}
-              autoComplete="current-password"
-              editable={!pwSaving}
-              style={styles.delInput}
-            />
+            <View style={styles.pwRow}>
+              <TextInput
+                value={pwCurrent}
+                onChangeText={setPwCurrent}
+                secureTextEntry={!pwShowCurrent}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => pwNewRef.current?.focus()}
+                autoComplete="current-password"
+                editable={!pwSaving}
+                style={[styles.delInput, styles.pwInput]}
+              />
+              <Pressable onPress={() => setPwShowCurrent((v) => !v)} hitSlop={8} style={styles.pwEyeBtn}>
+                <Ionicons name={pwShowCurrent ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.textLight} />
+              </Pressable>
+            </View>
 
             <Text style={styles.delInputLabel}>{t("pw.new")}</Text>
             <View style={styles.pwRow}>
