@@ -31,6 +31,7 @@ import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
 import { drivetrainLabel, marketSpecLabel } from "../lib/specLabels";
 import { intlLocale } from "../lib/intl";
 import { PLATFORM_FEE_PCT } from "../lib/distance";
+import { errorText } from "../lib/errorText";
 
 // PostgREST returns the embedded `auctions` row as an OBJECT (not an
 // array) when the parent FK is unique, which auctions.vehicle_id is. We
@@ -227,11 +228,21 @@ export function VehicleDetailScreen({
   const goAuction = () => auction && navigation.navigate("Auction", { id: auction.id });
   const goBuyNow  = () => auction && navigation.navigate("Auction", { id: auction.id, buyNow: true });
   const goInvoice = () => auction && navigation.navigate("AuctionWon", { id: auction.id });
-  const buyListing = () => {
+  const buyListing = async () => {
     if (!auction || buying) return;
     if (!user) { Alert.alert(t("listing.signInToBuy")); return; }
-    if (kycStatus !== "verified") {
-      Alert.alert(t("listing.verifyTitle"), kycStatus === "rejected" ? t("listing.verifyRejected") : t("listing.verifyPending"));
+    let status = kycStatus;
+    if (status !== "verified") {
+      // The status is read when the page opens: read it again, so an approval
+      // that arrived meanwhile counts (the buyer was told "verification
+      // required" until leaving the car), and offline says so.
+      const { data, error } = await supabase.from("profiles").select("kyc_status").eq("id", user.id).maybeSingle();
+      if (error) { Alert.alert(t("listing.purchaseFailed"), errorText(error, t, "auction.tryAgain")); return; }
+      status = (data?.kyc_status as "pending" | "verified" | "rejected" | undefined) ?? null;
+      setKycStatus(status);
+    }
+    if (status !== "verified") {
+      Alert.alert(t("listing.verifyTitle"), status === "rejected" ? t("listing.verifyRejected") : t("listing.verifyPending"));
       return;
     }
     Alert.alert(
