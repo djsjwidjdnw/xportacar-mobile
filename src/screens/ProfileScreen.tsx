@@ -635,6 +635,10 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
           sheet
           style={styles.delBackdrop}
         >
+          {/* Scrolls when the keyboard leaves less room than the sheet needs
+              (5.5" phones, B-12): it used to slide off the top of the screen,
+              with the delete button under the keyboard. */}
+          <ScrollView contentContainerStyle={styles.sheetScroll} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
           <View style={styles.delSheet}>
             <View style={styles.delHeader}>
               <View style={styles.delIconWrap}>
@@ -696,6 +700,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
               <Text style={styles.delCancelText}>{t("deleteAccount.cancel")}</Text>
             </Pressable>
           </View>
+          </ScrollView>
         </KeyboardAvoider>
       </Modal>
 
@@ -710,6 +715,8 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
           sheet
           style={styles.delBackdrop}
         >
+          {/* Scrolls when the keyboard leaves too little room (B-12), as above. */}
+          <ScrollView contentContainerStyle={styles.sheetScroll} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
           <View style={styles.delSheet}>
             <View style={styles.delHeader}>
               <View style={styles.pwIconWrap}>
@@ -801,6 +808,7 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
               <Text style={styles.delCancelText}>{t("pw.cancel")}</Text>
             </Pressable>
           </View>
+          </ScrollView>
         </KeyboardAvoider>
       </Modal>
     </KeyboardAvoider>
@@ -1061,7 +1069,9 @@ const styles = StyleSheet.create({
   deleteBtnText: { color: theme.colors.error, fontSize: 13, fontWeight: "800" },
 
   // Delete account modal
-  delBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 20 },
+  delBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)" },
+  // Centred while the sheet fits, scrollable once the keyboard leaves less room.
+  sheetScroll: { flexGrow: 1, justifyContent: "center", padding: 20 },
   delSheet: { backgroundColor: theme.colors.white, borderRadius: 20, padding: 20, gap: 12 },
   delHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   delIconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.colors.errorBg, alignItems: "center", justifyContent: "center" },

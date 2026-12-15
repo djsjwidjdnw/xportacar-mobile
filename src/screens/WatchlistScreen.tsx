@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -13,6 +13,7 @@ import { errorText } from "../lib/errorText";
 import { theme, pickThumbnailPhoto } from "../lib/theme";
 import type { VehicleRow, AuctionRow } from "../lib/types";
 import { useBiddingEnabled } from "../lib/settings";
+import { useScrollTapGuard } from "../lib/scrollTapGuard";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
 
 // Owns its own load (does NOT subscribe to the useWatchlist hook's id Set —
@@ -28,6 +29,9 @@ export function WatchlistScreen({ navigation }: { navigation: { navigate: (s: st
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Taps ignored after a scroll settles (O-1): see lib/scrollTapGuard.
+  const listRef = useRef<FlatList<VehicleListItem>>(null);
+  const tapGuard = useScrollTapGuard(listRef);
 
   const loadFromDb = useCallback(async () => {
     if (!user) {
@@ -136,6 +140,8 @@ export function WatchlistScreen({ navigation }: { navigation: { navigate: (s: st
         </View>
       )}
       <FlatList
+        ref={listRef}
+        {...tapGuard}
         data={items}
         keyExtractor={(v) => v.id}
         refreshControl={

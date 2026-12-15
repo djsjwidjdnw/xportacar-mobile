@@ -34,6 +34,7 @@ import { KeyboardAvoider, KeyboardAwareScroll } from "../components/KeyboardAwar
 import { readablePickedName } from "../lib/pickedName";
 import { errorText, userError } from "../lib/errorText";
 import { orderKey } from "../lib/orderKey";
+import { loadOrderChoices, orderChoice, rememberOrderChoice } from "../lib/orderChoice";
 
 interface AuctionFull extends AuctionRow {
   vehicle: VehicleRow;
@@ -163,7 +164,12 @@ export function AuctionWonScreen({
   route: { params: { id: string; shipping?: ShippingChoice } };
   navigation: { navigate: (s: string, p?: object) => void; goBack: () => void };
 }) {
-  const { id, shipping: chosen } = route.params;
+  const { id, shipping: passed } = route.params;
+  // The vehicle page's choice when arriving from it; else the one remembered
+  // for this order (lib/orderChoice) when it is reopened from Purchases,
+  // Profile or a notification. A confirmed order, once loaded, takes precedence.
+  const [chosen] = useState<ShippingChoice | null>(() => passed ?? orderChoice(id));
+  const choiceReady = useRef(false);
   const { user } = useAuth();
   const { format } = useCurrency();
   const { t, locale } = useTranslation();
@@ -210,8 +216,9 @@ export function AuctionWonScreen({
   }, []);
   const ports = portRoutes(rates);
 
-  const loadInvoice = async () => {
-    if (!user) return;
+  // Returns the invoice row (null: none yet), or undefined when it could not be read.
+  const loadInvoice = async (): Promise<InvoiceRow | null | undefined> => {
+    if (!user) return undefined;
     const { data: inv, error: invErr } = await supabase
       .from("invoices")
       .select(INVOICE_COLUMNS)
@@ -220,7 +227,7 @@ export function AuctionWonScreen({
       .maybeSingle();
     // A refresh that fails (offline) keeps the order on screen: a locked or paid
     // order used to lose its lock card and show the 36-hour countdown again.
-    if (invErr) return;
+    if (invErr) return undefined;
     const row = (inv as InvoiceRow | null) ?? null;
     setInvoice(row);
     // First load: start from the stored order, if the buyer already confirmed one.
@@ -252,6 +259,7 @@ export function AuctionWonScreen({
         setOrderSaved(true);
       }
     }
+    return row;
   };
 
   const lastLoad = useRef(0);
@@ -278,7 +286,23 @@ export function AuctionWonScreen({
           .order("created_at", { ascending: true });
         setStatusEvents((ev as StatusEventRow[]) ?? []);
       }
-      await loadInvoice();
+      const row = await loadInvoice();
+      // Opened before the remembered choices were read from storage (a cold
+      // start straight onto this screen): apply the remembered one now, once,
+      // unless a confirmed order was loaded (it always wins). Not while the
+      // invoice can't be read (offline): the next load decides.
+      if (!choiceReady.current && row !== undefined) {
+        if (!chosen && !row?.shipping_method) {
+          await loadOrderChoices();
+          const r = orderChoice(id);
+          if (r) {
+            setShippingMethod(r.method.kind === "door" ? "door_to_door" : "standard");
+            if (r.method.kind === "port") setPort(r.method.port);
+            setTuv(r.tuv);
+          }
+        }
+        choiceReady.current = true;
+      }
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -298,6 +322,12 @@ export function AuctionWonScreen({
     });
     return () => sub.remove();
   }, [loadAll]);
+
+  // Remember the choice while the order is not confirmed, so it reopens with it.
+  useEffect(() => {
+    if (!choiceReady.current || !invoice || invoice.shipping_method) return;
+    rememberOrderChoice(id, { method: shippingMethod === "door_to_door" ? { kind: "door" } : { kind: "port", port }, tuv });
+  }, [id, invoice, shippingMethod, port, tuv]);
 
   // Tick the countdown every minute (no need for second-level precision here).
   useEffect(() => {
@@ -914,10 +944,12 @@ export function AuctionWonScreen({
 
           <View style={styles.bankBox}>
             <Ionicons name="business-outline" size={16} color={theme.colors.textMuted} />
-            <Text style={styles.bankText}>
-              {t("won.bankDetails")}
-              {user?.email ? ` (${user.email})` : ""}.
-            </Text>
+            {/* The address on a line of its own, with no full stop after it: a
+                long one used to push that "." onto a line by itself. */}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bankText}>{user?.email ? t("won.bankDetailsTo") : `${t("won.bankDetails")}.`}</Text>
+              {user?.email ? <Text style={styles.bankEmail} selectable>{user.email}</Text> : null}
+            </View>
           </View>
 
           <Pressable
@@ -1156,7 +1188,8 @@ const styles = StyleSheet.create({
     marginTop: 12, padding: 12, borderRadius: 12,
     backgroundColor: theme.colors.bgAlt,
   },
-  bankText: { flex: 1, fontSize: 12, color: theme.colors.textMuted, fontWeight: "600" },
+  bankText: { fontSize: 12, color: theme.colors.textMuted, fontWeight: "600" },
+  bankEmail: { marginTop: 2, fontSize: 12, color: theme.colors.text, fontWeight: "700" },
   shareBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
     marginTop: 12, height: 42, borderRadius: 10,

@@ -3,7 +3,7 @@
 // the buyer bought through buy_now(), with the invoice state, and opens the
 // order screen (AuctionWon) on tap.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +15,7 @@ import { useAuth } from "../lib/auth";
 import { useTranslation } from "../lib/i18n";
 import { useCurrency } from "../lib/currency";
 import { theme, pickThumbnailPhoto, thumb } from "../lib/theme";
+import { useScrollTapGuard } from "../lib/scrollTapGuard";
 
 interface PurchaseRow {
   id: string;
@@ -37,6 +38,9 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
   const [refreshing, setRefreshing] = useState(false);
   // The last refresh failed (offline): the list is the last one loaded.
   const [loadFailed, setLoadFailed] = useState(false);
+  // Taps ignored after a scroll settles (O-1): see lib/scrollTapGuard.
+  const listRef = useRef<FlatList<PurchaseRow>>(null);
+  const tapGuard = useScrollTapGuard(listRef);
 
   const load = useCallback(async () => {
     if (!user) { setRows([]); return; }
@@ -65,6 +69,8 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
 
   return (
     <FlatList
+      ref={listRef}
+      {...tapGuard}
       data={rows}
       keyExtractor={(r) => r.id}
       style={{ backgroundColor: theme.colors.bg }}

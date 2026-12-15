@@ -21,6 +21,7 @@ import { useTranslation } from "../lib/i18n";
 import { ListingUnavailableBanner } from "../lib/listingNotice";
 import { useBiddingEnabled } from "../lib/settings";
 import { listingPrice } from "../lib/listing";
+import { useScrollTapGuard } from "../lib/scrollTapGuard";
 import type { AuctionRow, VehicleRow } from "../lib/types";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
 
@@ -59,6 +60,10 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
   const bidding = useBiddingEnabled();
   const [loadError, setLoadError] = useState(false);
   const lastFetch = useRef(0);
+  // Cards and filter chips stayed dead after a tap that landed as a scroll
+  // settled (O-1): see lib/scrollTapGuard.
+  const listRef = useRef<FlatList<VehicleListItem>>(null);
+  const tapGuard = useScrollTapGuard(listRef);
 
   const fetchVehicles = useCallback(async () => {
     lastFetch.current = Date.now();
@@ -219,6 +224,8 @@ export function MarketplaceScreen({ navigation }: { navigation: { navigate: (s: 
         </Text>
       </View>
       <FlatList
+        ref={listRef}
+        {...tapGuard}
         data={filtered}
         keyExtractor={(v) => v.id}
         keyboardShouldPersistTaps="handled"

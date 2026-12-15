@@ -32,6 +32,7 @@ import { drivetrainLabel, marketSpecLabel } from "../lib/specLabels";
 import { intlLocale } from "../lib/intl";
 import { PLATFORM_FEE_PCT } from "../lib/distance";
 import { errorText } from "../lib/errorText";
+import { rememberOrderChoice } from "../lib/orderChoice";
 
 // PostgREST returns the embedded `auctions` row as an OBJECT (not an
 // array) when the parent FK is unique, which auctions.vehicle_id is. We
@@ -268,7 +269,9 @@ export function VehicleDetailScreen({
               );
               return;
             }
-            // The order starts from the shipping choice made here (B-33).
+            // The order starts from the shipping choice made here (B-33), also when
+            // it is reopened later from Purchases or Profile (lib/orderChoice).
+            rememberOrderChoice(auction.id, shipping);
             navigation.navigate("AuctionWon", { id: auction.id, shipping });
           },
         },

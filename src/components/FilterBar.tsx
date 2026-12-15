@@ -4,7 +4,7 @@
 // Each pill opens a modal with the available options. The modal closes
 // on selection (Make, Fuel, Trans, Price band) or on apply (Year range).
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../lib/theme";
 import { useTranslation } from "../lib/i18n";
 import { enumLabel } from "../lib/labels";
+import { useScrollTapGuard } from "../lib/scrollTapGuard";
 
 export type PriceBand = "all" | "u50" | "50-100" | "100-150" | "150p";
 export type SortKey  = "ending_soon" | "newest" | "price_asc" | "price_desc" | "mileage_asc";
@@ -73,6 +74,9 @@ export function FilterBar({
           : s === "mileage_asc" ? t("filter.sortMileageAsc")
             : t("filter.sortEndingSoon");
   const [openSheet, setOpenSheet] = useState<null | "make" | "year" | "price" | "fuel" | "trans" | "sort">(null);
+  // The chip row is a scroll view too: same ignored-tap guard as the lists (O-1).
+  const rowRef = useRef<ScrollView>(null);
+  const rowGuard = useScrollTapGuard(rowRef);
 
   const close = () => setOpenSheet(null);
   const update = (patch: Partial<VehicleFilters>) => onChange({ ...filters, ...patch });
@@ -90,6 +94,8 @@ export function FilterBar({
     <View>
       {/* Pill row */}
       <ScrollView
+        ref={rowRef}
+        {...rowGuard}
         horizontal
         keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
