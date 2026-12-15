@@ -212,7 +212,10 @@ export function AuctionWonScreen({
     const row = (inv as InvoiceRow | null) ?? null;
     setInvoice(row);
     // First load: start from the stored order, if the buyer already confirmed one.
-    if (row && !restoredRef.current) {
+    // A paid, cancelled or payment-declared order always shows what the database
+    // holds: it can no longer be changed here (migration 045).
+    const fixed = !!row && (row.status !== "pending" || !!row.payment_confirmed_at);
+    if (row && (!restoredRef.current || fixed)) {
       restoredRef.current = true;
       if (row.shipping_method === "door_to_door" || row.shipping_method === "standard") {
         setShippingMethod(row.shipping_method);
@@ -415,6 +418,13 @@ export function AuctionWonScreen({
   const feeEur = invoice?.platform_fee_eur != null ? Number(invoice.platform_fee_eur) : Math.round(hammerEur * PLATFORM_FEE_PCT * 100) / 100;
   // Paid or cancelled: the order can no longer be changed (the server refuses too).
   const locked = !!invoice && invoice.status !== "pending";
+  const storedMethod = invoice?.shipping_method === "standard" || invoice?.shipping_method === "door_to_door"
+    ? invoice.shipping_method : null;
+  // Payment declared on a confirmed order: frozen for the buyer (migration 045;
+  // the server refuses with ORDER_LOCKED). A never-confirmed order can be confirmed once.
+  const frozen = !locked && !!invoice?.payment_confirmed_at && !!storedMethod;
+  // Declaring payment freezes the order, so the order on screen is confirmed first.
+  const canDeclarePayment = orderSaved && !!storedMethod;
   // Door-to-door is priced from the delivery address: €4500 flat + €3.50/km from
   // Hamburg. Use the geocoded lat/lon (Haversine) when the buyer picked an
   // autofill suggestion, else fall back to the country/city lookup table.
@@ -427,6 +437,12 @@ export function AuctionWonScreen({
   const methodEur = isDoor ? shippingCostEur("door_to_door", distanceKm ?? 0) : PORT_FLAT_EUR;
   const tuvEur = tuv ? TUV_EUR : 0;
   const totalEur = Math.round((hammerEur + feeEur + methodEur + tuvEur) * 100) / 100;
+  // The delivery address of a frozen door-to-door order, on one line.
+  const addressLine = isDoor
+    ? [address.line1, address.line2, [address.postalCode, address.city].filter(Boolean).join(" "),
+       address.country ? countryLabel(address.country, t) : ""]
+        .map((s) => s.trim()).filter(Boolean).join(", ")
+    : "";
 
   const v = auction.vehicle;
   const isWinner = !!user && auction.winner_id === user.id;
@@ -467,6 +483,12 @@ export function AuctionWonScreen({
         body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
+      // Payment was declared meanwhile (e.g. on the web): the order is frozen (045).
+      if (json?.code === "ORDER_LOCKED") {
+        await loadInvoice();
+        Alert.alert(t("won.orderLockedTitle"), t("won.orderLockedError"));
+        return;
+      }
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? t("auction.tryAgain"));
       setOrderSaved(true);
       await loadInvoice();
@@ -588,8 +610,26 @@ export function AuctionWonScreen({
         </View>
       )}
 
+      {/* Payment declared: the order can no longer be changed here (045). */}
+      {isWinner && frozen && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="cube-outline" size={16} color={theme.colors.brand} />
+            <Text style={styles.sectionTitle}>{t("won.shipMethod")}</Text>
+          </View>
+          <View style={styles.lockedCard}>
+            <Ionicons name="lock-closed-outline" size={18} color={theme.colors.textMuted} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.lockedTitle}>{t("won.orderLockedTitle")}</Text>
+              <Text style={styles.lockedBody}>{t("won.orderLockedBody")}</Text>
+              {addressLine ? <Text style={styles.lockedAddr}>{addressLine}</Text> : null}
+            </View>
+          </View>
+        </View>
+      )}
+
       {/* Shipping & delivery — choose Standard port or Door-to-door (address) */}
-      {isWinner && !locked && (
+      {isWinner && !locked && !frozen && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="cube-outline" size={16} color={theme.colors.brand} />
@@ -716,7 +756,7 @@ export function AuctionWonScreen({
 
         {/* Confirm the shipping + extras selection → persists to the invoice and
             sends the invoice email (the unified completion point for Buy Now). */}
-        {isWinner && invoice && !locked && (
+        {isWinner && invoice && !locked && !frozen && (
           <Pressable
             onPress={confirmOrder}
             disabled={savingOrder}
@@ -785,13 +825,19 @@ export function AuctionWonScreen({
                     {t("won.confirmIntentBody", { days: PAYMENT_WORKING_DAYS })}
                   </Text>
                   {invoice && (
-                    <Pressable
-                      onPress={() => setProofOpen(true)}
-                      style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.9 }]}
-                    >
-                      <Ionicons name="cloud-upload-outline" size={16} color={theme.colors.white} />
-                      <Text style={styles.confirmText}>{t("won.confirmPayment")}</Text>
-                    </Pressable>
+                    <>
+                      {/* Declaring payment freezes the order (045): confirm it first. */}
+                      <Pressable
+                        onPress={() => setProofOpen(true)}
+                        disabled={!canDeclarePayment}
+                        accessibilityState={{ disabled: !canDeclarePayment }}
+                        style={({ pressed }) => [styles.confirmBtn, !canDeclarePayment && { opacity: 0.5 }, pressed && { opacity: 0.9 }]}
+                      >
+                        <Ionicons name="cloud-upload-outline" size={16} color={theme.colors.white} />
+                        <Text style={styles.confirmText}>{t("won.confirmPayment")}</Text>
+                      </Pressable>
+                      {!canDeclarePayment && <Text style={styles.confirmFirst}>{t("won.confirmOrderFirst")}</Text>}
+                    </>
                   )}
                 </>
               )}
@@ -1035,6 +1081,16 @@ const styles = StyleSheet.create({
   deadlineRemaining:{ fontSize: 12, color: theme.colors.warning, fontWeight: "700", marginTop: 2 },
   confirmBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 12, height: 44, borderRadius: 10, backgroundColor: theme.colors.brand },
   confirmText: { color: theme.colors.white, fontWeight: "800", fontSize: 14 },
+  confirmFirst: { marginTop: 8, fontSize: 12, color: theme.colors.warning, fontWeight: "700", lineHeight: 17 },
+
+  // Frozen order (payment declared, migration 045)
+  lockedCard: {
+    flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 14, borderRadius: 14,
+    backgroundColor: theme.colors.white, borderWidth: 1, borderColor: theme.colors.border,
+  },
+  lockedTitle: { fontSize: 13, fontWeight: "800", color: theme.colors.text },
+  lockedBody: { fontSize: 12, color: theme.colors.textMuted, marginTop: 3, lineHeight: 17 },
+  lockedAddr: { fontSize: 12, color: theme.colors.text, fontWeight: "700", marginTop: 8, lineHeight: 17 },
 
   proofBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   proofSheet: { backgroundColor: theme.colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 36, gap: 12 },
