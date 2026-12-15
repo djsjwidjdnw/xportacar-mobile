@@ -32,6 +32,8 @@ import type { AuctionRow, VehicleRow, VehicleStatus } from "../lib/types";
 import { VEHICLE_PUBLIC_COLUMNS } from "../lib/types";
 import { KeyboardAvoider, KeyboardAwareScroll } from "../components/KeyboardAwareScroll";
 import { readablePickedName } from "../lib/pickedName";
+import { errorText, userError } from "../lib/errorText";
+import { orderKey } from "../lib/orderKey";
 
 interface AuctionFull extends AuctionRow {
   vehicle: VehicleRow;
@@ -186,12 +188,19 @@ export function AuctionWonScreen({
   const [orderSaved, setOrderSaved] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const restoredRef = useRef(false);
+  // The order on screen is the stored one (no unsaved change): mirrored for the
+  // refresh in loadInvoice, which then follows a change made on the website.
+  const orderSavedRef = useRef(false);
+  useEffect(() => { orderSavedRef.current = orderSaved; }, [orderSaved]);
+  const lastKeyRef = useRef<string | null>(null);
 
   // Payment proof flow.
   const [proofOpen, setProofOpen] = useState(false);
   const [proofFiles, setProofFiles] = useState<ProofFile[]>([]);
   const [proofNote, setProofNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // The order on screen when the sheet was opened (see submitProof).
+  const proofKeyRef = useRef<string | null>(null);
 
   // RoRo ports (the seed is shown while loading / offline), as on the vehicle page.
   useEffect(() => {
@@ -203,19 +212,27 @@ export function AuctionWonScreen({
 
   const loadInvoice = async () => {
     if (!user) return;
-    const { data: inv } = await supabase
+    const { data: inv, error: invErr } = await supabase
       .from("invoices")
       .select(INVOICE_COLUMNS)
       .eq("auction_id", id)
       .eq("buyer_id", user.id)
       .maybeSingle();
+    // A refresh that fails (offline) keeps the order on screen: a locked or paid
+    // order used to lose its lock card and show the 36-hour countdown again.
+    if (invErr) return;
     const row = (inv as InvoiceRow | null) ?? null;
     setInvoice(row);
     // First load: start from the stored order, if the buyer already confirmed one.
     // A paid, cancelled or payment-declared order always shows what the database
     // holds: it can no longer be changed here (migration 045).
     const fixed = !!row && (row.status !== "pending" || !!row.payment_confirmed_at);
-    if (row && (!restoredRef.current || fixed)) {
+    // The buyer changed the order on the website while this screen showed the
+    // stored order: show the new one (this screen kept calling the old one saved).
+    const key = row ? orderKey(row) : null;
+    const changedElsewhere = !!row && orderSavedRef.current && key !== lastKeyRef.current;
+    lastKeyRef.current = key;
+    if (row && (!restoredRef.current || fixed || changedElsewhere)) {
       restoredRef.current = true;
       if (row.shipping_method === "door_to_door" || row.shipping_method === "standard") {
         setShippingMethod(row.shipping_method);
@@ -312,6 +329,10 @@ export function AuctionWonScreen({
       Alert.alert(t("won.unsupportedFileTitle"), t("won.unsupportedFileBody", { name: f.name })); return;
     }
     if (f.size && f.size > MAX_BYTES) { Alert.alert(t("won.fileTooLargeTitle"), t("won.fileTooLargeBody", { name: f.name })); return; }
+    // The same file twice is one proof (as on the web); a sixth file used to
+    // be dropped without a word.
+    if (proofFiles.some((e) => e.name === f.name && e.size === f.size)) return;
+    if (proofFiles.length >= MAX_FILES) { Alert.alert(t("won.tooManyFilesTitle"), t("won.tooManyFilesBody", { max: MAX_FILES })); return; }
     setProofFiles((arr) => (arr.length >= MAX_FILES ? arr : [...arr, f]));
   };
 
@@ -320,6 +341,20 @@ export function AuctionWonScreen({
     if (proofFiles.length === 0) { Alert.alert(t("won.attachProofTitle"), t("won.attachProofBody")); return; }
     setSubmitting(true);
     try {
+      // Declaring payment freezes the order (045), so it must be the order the
+      // buyer saw when opening this sheet: it may have been changed meanwhile on
+      // the website (a refresh behind the sheet, e.g. after the file picker, also
+      // counts: the sheet covers the order).
+      const { data: fresh, error: freshErr } = await supabase
+        .from("invoices").select(INVOICE_COLUMNS).eq("id", invoice.id).maybeSingle();
+      if (freshErr) throw freshErr;
+      if (!fresh) throw userError(t("won.submitFailedBody"));
+      if (orderKey(fresh as unknown as InvoiceRow) !== proofKeyRef.current) {
+        setProofOpen(false);
+        await loadInvoice();
+        Alert.alert(t("won.orderChangedTitle"), t("won.orderChangedBody"));
+        return;
+      }
       // Private "payment-proofs" bucket. Path = {invoice_id}/{file} so the
       // bucket RLS lets the owning buyer upload to their invoice folder.
       // Store the storage KEY (path), not a public URL — admins read via
@@ -333,7 +368,7 @@ export function AuctionWonScreen({
         // the real bytes into an ArrayBuffer first (works for PDF + images; no
         // expo-file-system needed, so this stays OTA-safe).
         const bytes = new Uint8Array(await (await fetch(f.uri)).arrayBuffer());
-        if (bytes.byteLength === 0) throw new Error(t("won.fileEmptyReselect", { name: f.name }));
+        if (bytes.byteLength === 0) throw userError(t("won.fileEmptyReselect", { name: f.name }));
         const { error: upErr } = await supabase.storage.from("payment-proofs")
           .upload(key, bytes, { contentType: proofContentType(f), upsert: false });
         if (upErr) throw upErr;
@@ -344,7 +379,7 @@ export function AuctionWonScreen({
         const storedSize = (listed?.find((o) => o.name === fname)?.metadata as { size?: number } | undefined)?.size;
         if (storedSize === 0) {
           await supabase.storage.from("payment-proofs").remove([key]).catch(() => {});
-          throw new Error(t("won.fileUploadedEmpty", { name: f.name }));
+          throw userError(t("won.fileUploadedEmpty", { name: f.name }));
         }
         uploaded.push({ path: key, filename: f.name, uploaded_at: new Date().toISOString() });
       }
@@ -358,7 +393,8 @@ export function AuctionWonScreen({
       await loadInvoice();
       Alert.alert(t("won.proofSubmittedTitle"), t("won.proofSubmittedBody", { days: PAYMENT_WORKING_DAYS }));
     } catch (e) {
-      Alert.alert(t("won.submitFailedTitle"), (e as Error).message ?? t("auction.tryAgain"));
+      // Translated only: offline this showed fetch's English "Network request failed".
+      Alert.alert(t("won.submitFailedTitle"), errorText(e, t, "won.submitFailedBody"));
     } finally {
       setSubmitting(false);
     }
@@ -460,7 +496,7 @@ export function AuctionWonScreen({
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const tok = session?.access_token;
-      if (!tok) throw new Error(t("auction.tryAgain"));
+      if (!tok) throw userError(t("won.orderFailedBody"));
       const body = {
         shippingMethod,
         shippingPort: isDoor ? null : port,
@@ -489,12 +525,14 @@ export function AuctionWonScreen({
         Alert.alert(t("won.orderLockedTitle"), t("won.orderLockedError"));
         return;
       }
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? t("auction.tryAgain"));
+      // The endpoint's own error text is English: show translated text instead.
+      if (json?.code === "INVOICE_NOT_PENDING") throw userError(t("won.orderClosed"));
+      if (!res.ok || !json?.ok) throw new Error(String(json?.error ?? "finalize failed"));
       setOrderSaved(true);
       await loadInvoice();
       Alert.alert(t("won.orderSavedTitle"), t("won.orderSavedBody"));
     } catch (e) {
-      Alert.alert(t("won.orderFailedTitle"), (e as Error)?.message ?? t("auction.tryAgain"));
+      Alert.alert(t("won.orderFailedTitle"), errorText(e, t, "won.orderFailedBody"));
     } finally {
       setSavingOrder(false);
     }
@@ -828,7 +866,7 @@ export function AuctionWonScreen({
                     <>
                       {/* Declaring payment freezes the order (045): confirm it first. */}
                       <Pressable
-                        onPress={() => setProofOpen(true)}
+                        onPress={() => { proofKeyRef.current = invoice ? orderKey(invoice) : null; setProofOpen(true); }}
                         disabled={!canDeclarePayment}
                         accessibilityState={{ disabled: !canDeclarePayment }}
                         style={({ pressed }) => [styles.confirmBtn, !canDeclarePayment && { opacity: 0.5 }, pressed && { opacity: 0.9 }]}

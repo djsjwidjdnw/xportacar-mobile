@@ -10,6 +10,7 @@ import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { readablePickedName } from "./pickedName";
+import { isNetworkError } from "./errorText";
 
 // Web origin for the KYC API. Ships in the OTA manifest (extra.webUrl). Must be
 // the canonical www host (apex 307-redirects to www and fetch drops the
@@ -88,9 +89,11 @@ interface UploadOpts {
 
 // POST the KYC documents as multipart/form-data to the web endpoint. We DO NOT
 // set Content-Type ourselves — fetch derives the multipart boundary.
+// `error` is the endpoint's own (English) text, for logs only; screens show a
+// translated message, using `network` to tell an offline failure apart.
 export async function uploadKycDocs(
   opts: UploadOpts,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; network?: boolean }> {
   const { token, accessToken, personalId, idSubtype, tradeLicense, isBusiness } = opts;
   try {
     const fd = new FormData();
@@ -124,6 +127,6 @@ export async function uploadKycDocs(
     }
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: (e as Error)?.message };
+    return { ok: false, error: (e as Error)?.message, network: isNetworkError(e) };
   }
 }

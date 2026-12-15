@@ -12,6 +12,7 @@ import { Spinner } from "../components/Spinner";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useTranslation, SUPPORTED, type Locale } from "../lib/i18n";
+import { errorText } from "../lib/errorText";
 import { appVersionLabel } from "../lib/appVersion";
 import { useBiddingEnabled } from "../lib/settings";
 import { theme, formatEur, formatMonthYear, isAuctionEnded, isAuctionLive } from "../lib/theme";
@@ -98,15 +99,21 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
   // Load the profile row (select("*") returns the new kyc_rejection_reason +
   // kyc_is_business columns too). Pulled into a callback so we can re-run it on
   // screen focus — the KYC banner then reflects admin approval without a reload.
-  const loadProfile = useCallback(async () => {
-    if (!user) return;
+  const loadProfile = useCallback(async (fill = true): Promise<ExtendedProfile | null> => {
+    if (!user) return null;
     const { data: pRow } = await supabase.from("profiles").select("*").eq("id", user.id).single();
     const p = pRow as ExtendedProfile | null;
+    // A reload that fails (offline) keeps what is on screen: it used to blank
+    // the form and show "KYC pending", and saving that form wiped the profile.
+    if (!p) return null;
     setProfile(p);
-    setFullName(p?.full_name ?? "");
-    setCompany(p?.company_name ?? "");
-    setCountry(p?.country ?? "");
-    setPhone(p?.phone ?? "");
+    if (fill) {
+      setFullName(p.full_name ?? "");
+      setCompany(p.company_name ?? "");
+      setCountry(p.country ?? "");
+      setPhone(p.phone ?? "");
+    }
+    return p;
   }, [user]);
 
   useEffect(() => {
@@ -142,14 +149,25 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
   );
 
   const save = async () => {
-    if (!user) return;
+    if (!user || saving) return;
     setSaving(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ full_name: fullName, company_name: company || null, country: country || null, phone: phone || null })
-      .eq("id", user.id);
+    const values = { full_name: fullName, company_name: company || null, country: country || null, phone: phone || null };
+    if (!profile) {
+      // Opened offline, so the form was never filled from the stored profile:
+      // load it now and save only what was typed (an empty field keeps its
+      // stored value). Saving the empty form used to wipe the profile.
+      const p = await loadProfile(false);
+      if (!p) { setSaving(false); Alert.alert(t("profile.saveFailed"), t("authErr.network")); return; }
+      values.full_name = values.full_name || p.full_name || "";
+      values.company_name = values.company_name ?? p.company_name ?? null;
+      values.country = values.country ?? p.country ?? null;
+      values.phone = values.phone ?? p.phone ?? null;
+      setFullName(values.full_name); setCompany(values.company_name ?? "");
+      setCountry(values.country ?? ""); setPhone(values.phone ?? "");
+    }
+    const { error } = await supabase.from("profiles").update(values).eq("id", user.id);
     setSaving(false);
-    if (error) { Alert.alert(t("profile.saveFailed"), error.message); return; }
+    if (error) { Alert.alert(t("profile.saveFailed"), errorText(error, t, "profile.saveFailedBody")); return; }
     Alert.alert(t("profile.savedTitle"), t("profile.saved"));
   };
 
@@ -241,7 +259,8 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
         isBusiness: businessAcct,
       });
       if (!res.ok) {
-        Alert.alert(t("profile.kycResubmit"), res.error ?? t("register.createFailedBody"));
+        // Translated only: the upload endpoint answers in English.
+        Alert.alert(t("profile.kycResubmit"), res.network ? t("authErr.network") : t("profile.kycUploadFailedBody"));
         return;
       }
       setKycOpen(false);
@@ -324,10 +343,12 @@ export function ProfileScreen({ navigation }: { navigation: { navigate: (s: stri
             <Ionicons name="person-outline" size={12} color={theme.colors.white} />
             <Text style={[styles.tagText, { color: theme.colors.white }]}>{(() => { const r = profile?.role ?? "buyer"; const k = `profile.role_${r}`; const s = t(k); return s === k ? r.charAt(0).toUpperCase() + r.slice(1) : s; })()}</Text>
           </View>
-          <View style={[styles.tag, { backgroundColor: kycTag.bg }]}>
-            <Ionicons name={kycTag.icon} size={12} color={kycTag.fg} />
-            <Text style={[styles.tagText, { color: kycTag.fg }]}>{kycTag.l}</Text>
-          </View>
+          {profile && (
+            <View style={[styles.tag, { backgroundColor: kycTag.bg }]}>
+              <Ionicons name={kycTag.icon} size={12} color={kycTag.fg} />
+              <Text style={[styles.tagText, { color: kycTag.fg }]}>{kycTag.l}</Text>
+            </View>
+          )}
           {profile?.created_at && (
             <View style={[styles.tag, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
               <Ionicons name="calendar-outline" size={12} color={theme.colors.white} />

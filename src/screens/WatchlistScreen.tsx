@@ -9,6 +9,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useWatchlist } from "../lib/watchlist";
 import { useTranslation } from "../lib/i18n";
+import { errorText } from "../lib/errorText";
 import { theme, pickThumbnailPhoto } from "../lib/theme";
 import type { VehicleRow, AuctionRow } from "../lib/types";
 import { useBiddingEnabled } from "../lib/settings";
@@ -41,7 +42,8 @@ export function WatchlistScreen({ navigation }: { navigation: { navigate: (s: st
       .eq("user_id", user.id);
     if (wlErr) {
       if (__DEV__) console.warn("[Watchlist] watchlist query error:", wlErr.message);
-      setError(wlErr.message);
+      // Translated text, not the raw (English) error.
+      setError(errorText(wlErr, t, "watchlist.errLoad"));
       setItems([]);
       return;
     }
@@ -60,7 +62,7 @@ export function WatchlistScreen({ navigation }: { navigation: { navigate: (s: st
       .in("id", ids);
     if (vErr) {
       if (__DEV__) console.warn("[Watchlist] vehicles query error:", vErr.message);
-      setError(vErr.message);
+      setError(errorText(vErr, t, "watchlist.errLoad"));
       setItems([]);
       return;
     }
@@ -82,7 +84,7 @@ export function WatchlistScreen({ navigation }: { navigation: { navigate: (s: st
       return { ...(rest as VehicleRow), photo_url: photo, auction };
     });
     setItems(list);
-  }, [user]);
+  }, [user, t]);
 
   // Re-query Supabase every time this tab is focused so hearts toggled on
   // other tabs (Marketplace, vehicle detail) show up immediately.
@@ -130,7 +132,7 @@ export function WatchlistScreen({ navigation }: { navigation: { navigate: (s: st
       )}
       {error && (
         <View style={styles.errBox}>
-          <Text style={styles.errText}>{t("watchlist.errLoad", { error })}</Text>
+          <Text style={styles.errText}>{error}</Text>
         </View>
       )}
       <FlatList

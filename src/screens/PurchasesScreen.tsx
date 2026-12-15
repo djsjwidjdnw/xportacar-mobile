@@ -35,10 +35,12 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
   const [invoiceStatus, setInvoiceStatus] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // The last refresh failed (offline): the list is the last one loaded.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setRows([]); return; }
-    const [{ data }, { data: inv }] = await Promise.all([
+    const [{ data, error }, { data: inv, error: invErr }] = await Promise.all([
       supabase
         .from("auctions")
         .select("id, end_time, current_bid_eur, buy_now_price_eur, vehicle:vehicles!vehicle_id ( id, year, make, model, vehicle_photos ( url, sort_order, caption, category ) )")
@@ -47,8 +49,11 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
         .order("end_time", { ascending: false }),
       supabase.from("invoices").select("auction_id, status").eq("buyer_id", user.id),
     ]);
-    setRows((data as unknown as PurchaseRow[]) ?? []);
-    setInvoiceStatus(Object.fromEntries(((inv as { auction_id: string; status: string }[] | null) ?? []).map((r) => [r.auction_id, r.status])));
+    // A refresh that fails (offline) keeps the list on screen, with a note: it
+    // used to empty it and say "No purchases yet".
+    setLoadFailed(!!(error || invErr));
+    if (!error) setRows((data as unknown as PurchaseRow[]) ?? []);
+    if (!invErr) setInvoiceStatus(Object.fromEntries(((inv as { auction_id: string; status: string }[] | null) ?? []).map((r) => [r.auction_id, r.status])));
   }, [user]);
 
   useEffect(() => { load().finally(() => setLoading(false)); }, [load]);
@@ -64,7 +69,17 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
       keyExtractor={(r) => r.id}
       style={{ backgroundColor: theme.colors.bg }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
-      ListHeaderComponent={<Text style={styles.heading}>{t("purchases.title")}</Text>}
+      ListHeaderComponent={
+        <View>
+          <Text style={styles.heading}>{t("purchases.title")}</Text>
+          {loadFailed && rows.length > 0 && (
+            <View style={styles.errorBanner}>
+              <Ionicons name="cloud-offline-outline" size={16} color={theme.colors.warning} />
+              <Text style={styles.errorBannerText}>{t("marketplace.refreshError")}</Text>
+            </View>
+          )}
+        </View>
+      }
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -73,7 +88,9 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
           colors={[theme.colors.brand]}
         />
       }
-      ListEmptyComponent={<EmptyState icon="receipt-outline" title={t("purchases.emptyTitle")} body={t("purchases.emptyBody")} />}
+      ListEmptyComponent={loadFailed
+        ? <EmptyState icon="cloud-offline-outline" title={t("marketplace.loadErrorTitle")} body={t("marketplace.loadErrorBody")} />
+        : <EmptyState icon="receipt-outline" title={t("purchases.emptyTitle")} body={t("purchases.emptyBody")} />}
       renderItem={({ item }) => {
         const v = item.vehicle;
         const photo = pickThumbnailPhoto(v?.vehicle_photos)?.url ?? null;
@@ -111,6 +128,12 @@ export function PurchasesScreen({ navigation }: { navigation: { navigate: (s: st
 
 const styles = StyleSheet.create({
   heading: { fontSize: 22, fontWeight: "800", color: theme.colors.text, marginBottom: 12 },
+  errorBanner: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    borderRadius: 10, borderWidth: 1, borderColor: "#FEDF89", backgroundColor: "#FFFAEB",
+    paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10,
+  },
+  errorBannerText: { flex: 1, fontSize: 12, fontWeight: "600", color: "#93370D", lineHeight: 17 },
   row: {
     flexDirection: "row", alignItems: "center", gap: 12,
     backgroundColor: theme.colors.white, borderRadius: 14, padding: 12, marginBottom: 10,
